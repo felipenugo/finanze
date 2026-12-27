@@ -1465,7 +1465,7 @@
             },
             {
               "type": "text",
-              "value": "\u00a0·\u00a0"
+              "value": " · "
             },
             {
               "type": "link",
@@ -1947,8 +1947,8 @@
     },
     "view": "Ansicht",
     "views": {
-      "networth": "Vermögen",
-      "returns": "Rendite"
+      "networth": "Vermögen (inkl. Einzahl.)",
+      "returns": "Rendite (ohne Einzahl.)"
     },
     "returns": {
       "loading": "Rendite wird geladen",
@@ -1960,7 +1960,10 @@
       "flows": "Geld, das du einzahlst oder entnimmst, zählt nicht als Rendite.",
       "excluded": "Einlagen, Krypto, Rohstoffe und deine übrigen Produkte sind nicht enthalten.",
       "betaNotice": "Die Rendite befindet sich noch in der Beta-Phase und kann Fehler enthalten."
-    }
+    },
+    "sinceDate": "Seit {date}",
+    "wealthChange": "Vermögensänderung",
+    "investmentReturn": "Anlagerendite (TWR)"
   },
   "evolutionChart": {
     "title": "Entwicklung",
@@ -1997,7 +2000,8 @@
       "PARTIAL_COST_BASIS": "Für einige Positionen sind keine Kosten erfasst, daher umfasst der Gewinn nur die Positionen mit erfassten Kosten.",
       "FX_AT_CURRENT_RATES": "Einige Positionen in einer anderen Währung wurden zum heutigen Wechselkurs umgerechnet, daher berücksichtigen ihre früheren Werte keine Währungsschwankungen. Das kann den Vergleich mit einer Benchmark in deiner Basiswährung verzerren.",
       "METAL_HISTORY_UNAVAILABLE": "Frühere Metallpreise konnten nicht geladen werden, daher zählen Stücke mit Kaufdatum ab dem Tag, an dem sie hinzugefügt wurden."
-    }
+    },
+    "sinceDate": "Daten seit {date}"
   },
   "benchmarks": {
     "names": {

@@ -1464,7 +1464,7 @@
             },
             {
               "type": "text",
-              "value": "\u00a0·\u00a0"
+              "value": " · "
             },
             {
               "type": "link",
@@ -1946,8 +1946,8 @@
     },
     "view": "Vista",
     "views": {
-      "networth": "Patrimonio",
-      "returns": "Rendimento"
+      "networth": "Patrimonio (con apporti)",
+      "returns": "Rendimento (senza apporti)"
     },
     "returns": {
       "loading": "Caricamento del rendimento",
@@ -1959,7 +1959,10 @@
       "flows": "Il denaro che versi o prelevi non conta come rendimento.",
       "excluded": "Depositi, crypto, materie prime e gli altri tuoi prodotti non sono inclusi.",
       "betaNotice": "Il rendimento è in beta e può contenere errori."
-    }
+    },
+    "sinceDate": "Dal {date}",
+    "wealthChange": "Variazione patrimonio",
+    "investmentReturn": "Rendimento investimenti (TWR)"
   },
   "evolutionChart": {
     "title": "Andamento",
@@ -1996,7 +1999,8 @@
       "PARTIAL_COST_BASIS": "Alcune posizioni non hanno un costo registrato, quindi il guadagno copre solo quelle che ce l'hanno.",
       "FX_AT_CURRENT_RATES": "Alcune posizioni in un'altra valuta sono state convertite al tasso di cambio odierno, quindi i loro valori passati ignorano le variazioni valutarie. Questo può falsare il confronto con un benchmark nella tua valuta di base.",
       "METAL_HISTORY_UNAVAILABLE": "Non è stato possibile caricare i prezzi passati dei metalli, quindi i pezzi con data di acquisto contano dal giorno in cui sono stati aggiunti."
-    }
+    },
+    "sinceDate": "Dati dal {date}"
   },
   "benchmarks": {
     "names": {

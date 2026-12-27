@@ -1465,7 +1465,7 @@
             },
             {
               "type": "text",
-              "value": "\u00a0·\u00a0"
+              "value": " · "
             },
             {
               "type": "link",
@@ -1947,8 +1947,8 @@
     },
     "view": "View",
     "views": {
-      "networth": "Net worth",
-      "returns": "Returns"
+      "networth": "Net worth (incl. deposits)",
+      "returns": "Returns (excl. deposits)"
     },
     "returns": {
       "loading": "Loading returns",
@@ -1960,7 +1960,10 @@
       "flows": "Money you put in or take out doesn't count as return.",
       "excluded": "Deposits, crypto, commodities and your other products aren't included.",
       "betaNotice": "Returns are still in beta and may contain errors."
-    }
+    },
+    "sinceDate": "Since {date}",
+    "wealthChange": "Net worth change",
+    "investmentReturn": "Investment return (TWR)"
   },
   "evolutionChart": {
     "title": "Evolution",
@@ -1997,7 +2000,8 @@
       "PARTIAL_COST_BASIS": "Some positions have no recorded cost, so the gain only covers those that do.",
       "FX_AT_CURRENT_RATES": "Some positions in another currency were converted at today's exchange rate, so their past values ignore currency moves. This can bias the comparison with a benchmark in your base currency.",
       "METAL_HISTORY_UNAVAILABLE": "Past metal prices could not be loaded, so pieces with a purchase date count from the day they were added."
-    }
+    },
+    "sinceDate": "Data since {date}"
   },
   "benchmarks": {
     "names": {

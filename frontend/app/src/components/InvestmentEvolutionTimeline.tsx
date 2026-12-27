@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronUp,
   LineChart as LineChartIcon,
-  SlidersHorizontal,
 } from "lucide-react"
 import {
   CartesianGrid,
@@ -19,7 +18,6 @@ import {
   YAxis,
 } from "recharts"
 
-import { AdvancedComparatorDialog } from "@/components/benchmark/AdvancedComparatorDialog"
 import { BenchmarkSelector } from "@/components/benchmark/BenchmarkSelector"
 import { BenchmarkSummary } from "@/components/benchmark/BenchmarkSummary"
 import { ReturnsTooltip } from "@/components/benchmark/ReturnsTooltip"
@@ -106,10 +104,6 @@ interface InvestmentEvolutionTimelineProps {
   allTime?: boolean
   /** Changes whenever what is charted was saved again, to load it anew. */
   revision?: string
-  /** Current live value in `currency` to append for today when not yet in historical snapshots. */
-  currentValue?: number
-  /** Custom label for the portfolio series in the advanced comparator. */
-  portfolioLabel?: string
 }
 
 function formatDateValue(date: Date): string {
@@ -392,10 +386,8 @@ function EvolutionChart({
   isFullRange,
   benchmarkId,
   revision,
-  currentValue,
   onWarningsChange,
   onIndexAvailabilityChange,
-  onTimelineChange,
 }: {
   queryKey: string
   currency: string
@@ -404,10 +396,8 @@ function EvolutionChart({
   isFullRange: boolean
   benchmarkId: BenchmarkId | null
   revision?: string
-  currentValue?: number
   onWarningsChange: (warnings: GainsWarning[]) => void
   onIndexAvailabilityChange: (hasIndex: boolean) => void
-  onTimelineChange?: (timeline: GainsTimeline | null) => void
 }) {
   const { t, locale } = useI18n()
   const { mode } = useDataDisplayMode()
@@ -422,8 +412,6 @@ function EvolutionChart({
   warningsCallback.current = onWarningsChange
   const indexCallback = useRef(onIndexAvailabilityChange)
   indexCallback.current = onIndexAvailabilityChange
-  const timelineCallback = useRef(onTimelineChange)
-  timelineCallback.current = onTimelineChange
   const rangeBounds = useMemo(() => {
     const rangedQuery = JSON.parse(queryKey) as GainsTimelineQuery
     return { from: rangedQuery.from_date, to: rangedQuery.to_date }
@@ -449,7 +437,6 @@ function EvolutionChart({
       .then(nextTimeline => {
         if (cancelled || sequence !== requestSequence.current) return
         setTimeline(nextTimeline)
-        timelineCallback.current?.(nextTimeline)
         warningsCallback.current(nextTimeline.warnings ?? [])
         indexCallback.current(hasIndexValues(nextTimeline.points ?? null))
       })
@@ -487,36 +474,7 @@ function EvolutionChart({
   )
 
   const chartCurrency = timeline?.currency || currency
-  const points = useMemo(() => {
-    const raw = timeline?.points || []
-    if (
-      currentValue == null ||
-      !Number.isFinite(currentValue) ||
-      currentValue <= 0
-    ) {
-      return raw
-    }
-    const todayStr = formatDateValue(new Date())
-    if (rangeBounds.to && rangeBounds.to < todayStr) {
-      return raw
-    }
-    if (raw.length > 0 && raw[raw.length - 1].date >= todayStr) {
-      return raw
-    }
-    const livePoint: GainsTimelinePoint = {
-      date: todayStr,
-      value: currentValue,
-      cost_basis: 0,
-      net_contributions: 0,
-      gain: null,
-      period_return: null,
-      index: null,
-      net_return_flows: 0,
-      breakdown: {},
-      estimated: false,
-    }
-    return [...raw, livePoint]
-  }, [timeline?.points, currentValue, rangeBounds.to])
+  const points = timeline?.points || []
   const hasEstimated = points.some(point => point.estimated)
   const rawChartData = hasEstimated
     ? points.map((point, position) => {
@@ -926,8 +884,6 @@ export function InvestmentEvolutionTimeline({
   onExpandedChange,
   allTime = false,
   revision,
-  currentValue,
-  portfolioLabel,
 }: InvestmentEvolutionTimelineProps) {
   const { t } = useI18n()
   const isDesktop = useIsDesktop()
@@ -943,10 +899,6 @@ export function InvestmentEvolutionTimeline({
   // last known availability, so the selector does not blink while reloading;
   // null until the first timeline says whether it has index values
   const [hasIndex, setHasIndex] = useState<boolean | null>(null)
-  const [loadedTimeline, setLoadedTimeline] = useState<GainsTimeline | null>(
-    null,
-  )
-  const [comparatorOpen, setComparatorOpen] = useState(false)
   const baseCurrency = query.base_currency || currency
   const benchmarkEnabled =
     supportsBenchmark && isBenchmarkCurrency(baseCurrency)
@@ -1073,28 +1025,10 @@ export function InvestmentEvolutionTimeline({
                 onClear={clearCustomRange}
               />
               {benchmarkEnabled && hasIndex === true && (
-                <>
-                  <BenchmarkSelector
-                    value={benchmarkId}
-                    onChange={setBenchmarkPreference}
-                  />
-                  {t.comparator && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-7 gap-1 px-2 text-[11px]"
-                      onClick={() => setComparatorOpen(true)}
-                      title={t.comparator.openTooltip}
-                      data-testid="open-advanced-comparator"
-                    >
-                      <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                      <span className="hidden sm:inline">
-                        {t.comparator.openButton}
-                      </span>
-                    </Button>
-                  )}
-                </>
+                <BenchmarkSelector
+                  value={benchmarkId}
+                  onChange={setBenchmarkPreference}
+                />
               )}
             </div>
             <EvolutionChart
@@ -1105,25 +1039,9 @@ export function InvestmentEvolutionTimeline({
               isFullRange={!hasCustomRange && range === widestRange}
               benchmarkId={chartBenchmarkId}
               revision={revision}
-              currentValue={currentValue}
               onWarningsChange={setWarnings}
               onIndexAvailabilityChange={setHasIndex}
-              onTimelineChange={setLoadedTimeline}
             />
-            {comparatorOpen && (
-              <AdvancedComparatorDialog
-                open={comparatorOpen}
-                onOpenChange={setComparatorOpen}
-                currency={baseCurrency}
-                portfolioLabel={portfolioLabel}
-                initialTimeline={loadedTimeline}
-                portfolioQuery={query}
-                initialBenchmarkId={benchmarkId}
-                initialRange={
-                  range === "4Y" ? "3Y" : range === "ALL" ? "ALL" : range
-                }
-              />
-            )}
           </motion.div>
         )}
       </AnimatePresence>

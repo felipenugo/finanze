@@ -33,7 +33,6 @@ import {
 } from "@/components/ui/Popover"
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner"
 import { Sensitive } from "@/components/ui/Sensitive"
-import { AdvancedComparatorDialog } from "@/components/benchmark/AdvancedComparatorDialog"
 import { BenchmarkSelector } from "@/components/benchmark/BenchmarkSelector"
 import { BenchmarkSummary } from "@/components/benchmark/BenchmarkSummary"
 import { ReturnsTooltip } from "@/components/benchmark/ReturnsTooltip"
@@ -95,7 +94,6 @@ const BACKFILL_PRODUCT_TYPES: GainsProductType[] = [
   ProductType.DEPOSIT,
   ProductType.FACTORING,
   ProductType.REAL_ESTATE_CF,
-  ProductType.CROWDLENDING,
 ]
 
 interface BackfillCacheEntry {
@@ -738,7 +736,6 @@ export default function NetWorthTimelineCard({
   const returnsTimeline = returnsState.timeline
   const returnsCurrency = returnsTimeline?.currency || defaultCurrency
   const [benchmarkPreference, setBenchmarkPreference] = useBenchmarkPreference()
-  const [comparatorOpen, setComparatorOpen] = useState(false)
   const canCompare = isBenchmarkCurrency(defaultCurrency)
   const benchmarkId = isReturnsView && canCompare ? benchmarkPreference : null
   // an index-less history cannot be compared, so it does not need a benchmark
@@ -1955,47 +1952,16 @@ export default function NetWorthTimelineCard({
   const renderControls = () => (
     <div className="flex flex-wrap items-center gap-2 justify-end">
       {!isForecast && renderRangeButtons()}
-      {isReturnsView ? (
-        canCompare && (
-          <>
+      {isReturnsView
+        ? canCompare && (
             <BenchmarkSelector
               value={benchmarkId}
               onChange={setBenchmarkPreference}
               variant="outline"
               contentClassName="z-[18050]"
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1 px-2 text-xs"
-              onClick={() => setComparatorOpen(true)}
-              title={t.comparator.openTooltip}
-            >
-              <span>{t.comparator.openButton}</span>
-            </Button>
-          </>
-        )
-      ) : (
-        <>
-          {canShowReturns && canCompare && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1 px-2 text-xs"
-              onClick={() => setComparatorOpen(true)}
-              title={t.comparator.openTooltip}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 sm:mr-0.5" />
-              <span className="hidden sm:inline">
-                {t.comparator.openButton}
-              </span>
-            </Button>
-          )}
-          {renderTypeFilter()}
-        </>
-      )}
+          )
+        : renderTypeFilter()}
       {!isForecast && renderDateRange()}
     </div>
   )
@@ -2078,16 +2044,6 @@ export default function NetWorthTimelineCard({
           </div>,
           document.body,
         )}
-      {comparatorOpen && (
-        <AdvancedComparatorDialog
-          open={comparatorOpen}
-          onOpenChange={setComparatorOpen}
-          currency={returnsCurrency}
-          portfolioLabel={t.benchmarks.yourInvestments}
-          initialTimeline={returnsTimeline ?? backfillTimeline}
-          initialBenchmarkId={benchmarkId}
-        />
-      )}
     </>
   )
 }

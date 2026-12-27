@@ -116,7 +116,8 @@
     "notAvailableOnPlatform": "Not available on this platform",
     "unknown": "Unknown",
     "unknownEntity": "Unknown Entity",
-    "unknownToken": "Unknown Token"
+    "unknownToken": "Unknown Token",
+    "crowdlending": "Crowdlending"
   },
   "release": {
     "newVersionAvailable": "New Version Available",
@@ -353,6 +354,25 @@
       "sortMaturity": "Maturity",
       "sortStartDate": "Start date",
       "sortInvested": "Amount"
+    },
+    "crowdlending": {
+      "emptyTitle": "No crowdlending investments",
+      "byStatus": "By status",
+      "byEntity": "By entity",
+      "loans": "loans",
+      "estimatedAnnualReturn": "Estimated Annual Return",
+      "loanDistribution": "Loan status distribution",
+      "statuses": {
+        "active": "Current",
+        "gracePeriod": "Grace period",
+        "late1_15": "Late 1–15 days",
+        "late16_30": "Late 16–30 days",
+        "late31_60": "Late 31–60 days",
+        "recovery": "In recovery",
+        "default": "Default",
+        "badDebt": "Bad debt"
+      },
+      "snapshotHint": "Mintos only provides live loan balances without historical P2P transactions; the chart builds up automatically from each sync day."
     }
   },
   "marketForecast": {
@@ -1465,7 +1485,7 @@
             },
             {
               "type": "text",
-              "value": "\u00a0·\u00a0"
+              "value": " · "
             },
             {
               "type": "link",

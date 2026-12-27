@@ -154,7 +154,8 @@ _SCHEMA = """
         id CHAR(36) PRIMARY KEY,
         global_position_id CHAR(36),
         currency CHAR(3),
-        total TEXT
+        total TEXT,
+        weighted_interest_rate TEXT
     );
     CREATE TABLE derivative_positions (
         id CHAR(36) PRIMARY KEY,

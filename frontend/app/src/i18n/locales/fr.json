@@ -116,7 +116,8 @@
     "notAvailableOnPlatform": "Non disponible sur cette plateforme",
     "unknown": "Inconnu",
     "unknownEntity": "Entité inconnue",
-    "unknownToken": "Jeton inconnu"
+    "unknownToken": "Jeton inconnu",
+    "crowdlending": "Prêt participatif"
   },
   "release": {
     "newVersionAvailable": "Nouvelle version disponible",
@@ -353,6 +354,25 @@
       "sortMaturity": "Échéance",
       "sortStartDate": "Date de début",
       "sortInvested": "Montant"
+    },
+    "crowdlending": {
+      "emptyTitle": "Aucun investissement en prêt participatif",
+      "byStatus": "Par statut",
+      "byEntity": "Par entité",
+      "loans": "prêts",
+      "estimatedAnnualReturn": "Rendement annuel estimé",
+      "loanDistribution": "Répartition par statut des prêts",
+      "statuses": {
+        "active": "À jour",
+        "gracePeriod": "Période de grâce",
+        "late1_15": "Retard 1–15 jours",
+        "late16_30": "Retard 16–30 jours",
+        "late31_60": "Retard 31–60 jours",
+        "recovery": "En recouvrement",
+        "default": "Défaut",
+        "badDebt": "Créance irrécouvrable"
+      },
+      "snapshotHint": "Mintos ne fournit que le solde actuel des prêts sans historique ; l'évolution se construit jour après jour dès votre première synchronisation."
     }
   },
   "marketForecast": {
@@ -1291,7 +1311,10 @@
         "hint": {
           "title": "Générer une clé API Etherscan",
           "parts": [
-            { "type": "text", "value": "Consultez la " },
+            {
+              "type": "text",
+              "value": "Consultez la "
+            },
             {
               "type": "link",
               "label": "documentation etherscan.io",
@@ -1310,7 +1333,10 @@
         "hint": {
           "title": "Obtenir une clé API Ethplorer",
           "parts": [
-            { "type": "text", "value": "Créez un compte gratuit sur " },
+            {
+              "type": "text",
+              "value": "Créez un compte gratuit sur "
+            },
             {
               "type": "link",
               "label": "ethplorer.io",
@@ -1334,7 +1360,10 @@
         "hint": {
           "title": "Créer des identifiants GoCardless",
           "parts": [
-            { "type": "text", "value": "Inscrivez-vous sur " },
+            {
+              "type": "text",
+              "value": "Inscrivez-vous sur "
+            },
             {
               "type": "link",
               "label": "bankaccountdata.gocardless.com",
@@ -1423,7 +1452,10 @@
         "hint": {
           "title": "Obtenir une clé API Zerion",
           "parts": [
-            { "type": "text", "value": "Inscrivez-vous sur le " },
+            {
+              "type": "text",
+              "value": "Inscrivez-vous sur le "
+            },
             {
               "type": "link",
               "label": "portail développeur Zerion",
@@ -1453,7 +1485,7 @@
             },
             {
               "type": "text",
-              "value": "\u00a0·\u00a0"
+              "value": " · "
             },
             {
               "type": "link",
@@ -1469,7 +1501,10 @@
         "hint": {
           "title": "Obtenir une clé API OpenRouter",
           "parts": [
-            { "type": "text", "value": "Créez un compte sur " },
+            {
+              "type": "text",
+              "value": "Créez un compte sur "
+            },
             {
               "type": "link",
               "label": "openrouter.ai",
@@ -1556,7 +1591,10 @@
         "hint": {
           "title": "Modèles locaux",
           "parts": [
-            { "type": "text", "value": "Les modèles s'exécutent avec " },
+            {
+              "type": "text",
+              "value": "Les modèles s'exécutent avec "
+            },
             {
               "type": "link",
               "label": "llama.cpp",
@@ -1579,7 +1617,10 @@
         "hint": {
           "title": "Configurer Claude Agent",
           "parts": [
-            { "type": "text", "value": "Installez " },
+            {
+              "type": "text",
+              "value": "Installez "
+            },
             {
               "type": "link",
               "label": "Claude Code",
@@ -2951,7 +2992,9 @@
   },
   "cashflow": {
     "title": "Activité",
-    "tabs": { "analysis": "Analyse" },
+    "tabs": {
+      "analysis": "Analyse"
+    },
     "presets": {
       "thisMonth": "Ce mois-ci",
       "lastMonth": "Mois dernier",
@@ -3086,7 +3129,11 @@
     "yearsAgoAbbr": "il y a {count} ans"
   },
   "enums": {
-    "dataSource": { "REAL": "Réel", "SHEETS": "Sheets", "MANUAL": "Manuel" },
+    "dataSource": {
+      "REAL": "Réel",
+      "SHEETS": "Sheets",
+      "MANUAL": "Manuel"
+    },
     "transactionType": {
       "BUY": "Achat",
       "SELL": "Vente",
@@ -3145,8 +3192,14 @@
       "VIRTUAL_WALLET": "Portefeuille",
       "FUND_PORTFOLIO": "Portefeuille de fonds"
     },
-    "cardType": { "CREDIT": "Crédit", "DEBIT": "Débit" },
-    "loanType": { "MORTGAGE": "Prêt immobilier", "STANDARD": "Prêt personnel" },
+    "cardType": {
+      "CREDIT": "Crédit",
+      "DEBIT": "Débit"
+    },
+    "loanType": {
+      "MORTGAGE": "Prêt immobilier",
+      "STANDARD": "Prêt personnel"
+    },
     "interestType": {
       "FIXED": "Fixe",
       "VARIABLE": "Variable",
@@ -3167,7 +3220,10 @@
       "PRIVATE_EQUITY": "Capital-investissement",
       "PENSION_FUND": "Fonds de pension"
     },
-    "equityType": { "STOCK": "Action", "ETF": "ETF" },
+    "equityType": {
+      "STOCK": "Action",
+      "ETF": "ETF"
+    },
     "contributionTargetSubtype": {
       "STOCK": "Action",
       "ETF": "ETF",
@@ -3175,15 +3231,23 @@
       "PENSION_FUND": "Fonds de pension",
       "PRIVATE_EQUITY": "Capital-investissement"
     },
-    "kpis": { "assetTypeSplit": "Répartition par type d'actif" },
+    "kpis": {
+      "assetTypeSplit": "Répartition par type d'actif"
+    },
     "commodityType": {
       "GOLD": "Or",
       "SILVER": "Argent",
       "PLATINUM": "Platine",
       "PALLADIUM": "Palladium"
     },
-    "weightUnit": { "GRAM": "g", "TROY_OUNCE": "oz t" },
-    "weightUnitName": { "GRAM": "Grammes", "TROY_OUNCE": "Onces troy" },
+    "weightUnit": {
+      "GRAM": "g",
+      "TROY_OUNCE": "oz t"
+    },
+    "weightUnitName": {
+      "GRAM": "Grammes",
+      "TROY_OUNCE": "Onces troy"
+    },
     "realEstateFlowSubtype": {
       "LOAN": "Prêt",
       "SUPPLY": "Fourniture",
@@ -3449,8 +3513,14 @@
     "showIbans": "Afficher les IBAN",
     "emptyCount": "+{count} vides"
   },
-  "cardTypes": { "CREDIT": "Crédit", "DEBIT": "Débit" },
-  "loanTypes": { "MORTGAGE": "Prêt immobilier", "STANDARD": "Prêt personnel" },
+  "cardTypes": {
+    "CREDIT": "Crédit",
+    "DEBIT": "Débit"
+  },
+  "loanTypes": {
+    "MORTGAGE": "Prêt immobilier",
+    "STANDARD": "Prêt personnel"
+  },
   "accountTypes": {
     "CHECKING": "Compte courant",
     "SAVINGS": "Épargne",
@@ -3503,7 +3573,9 @@
       "include": "Inclure la catégorie",
       "exclude": "Exclure la catégorie"
     },
-    "categoryLegend": { "showMore": "Afficher +{count}" },
+    "categoryLegend": {
+      "showMore": "Afficher +{count}"
+    },
     "categoryPlaceholder": "Saisissez la catégorie",
     "budgetLabel": {
       "title": "Étiquette",
@@ -3536,7 +3608,10 @@
     "loadError": "Erreur lors du chargement des données",
     "optional": "Facultatif",
     "recommended": "Recommandé",
-    "flowType": { "EARNING": "Revenu", "EXPENSE": "Dépense" },
+    "flowType": {
+      "EARNING": "Revenu",
+      "EXPENSE": "Dépense"
+    },
     "frequency": {
       "DAILY": "Quotidien",
       "WEEKLY": "Hebdomadaire",
@@ -3688,7 +3763,10 @@
         "defaultInterestsHint": "Intérêts estimés : {amount}",
         "resolvedInterests": "Intérêts : {amount}",
         "taxes": "Impôts et retenues",
-        "taxModes": { "percent": "Pourcentage", "amount": "Montant" },
+        "taxModes": {
+          "percent": "Pourcentage",
+          "amount": "Montant"
+        },
         "resolvedRetentions": "Retenues : {amount}",
         "fees": "Frais",
         "pendingCapital": "Capital en attente",
@@ -3755,7 +3833,9 @@
         "monthsShort": "m",
         "yearsShort": "a",
         "currencyConversionWarning": "La devise de l'instrument diffère de la devise sélectionnée. La conversion utilise les taux les plus récents et peut varier.",
-        "summary": { "shares": "Parts" },
+        "summary": {
+          "shares": "Parts"
+        },
         "validation": {
           "required": "Ce champ est obligatoire",
           "number": "Saisissez un nombre valide",
@@ -3767,7 +3847,10 @@
         "genericError": "Impossible de créer cette position avec les valeurs fournies.",
         "pendingChangesTitle": "Modifications manuelles en brouillon",
         "pendingChangesDescription": "Vérifiez les actifs manuels avant d'enregistrer.",
-        "status": { "new": "Nouveau", "updated": "Mis à jour" },
+        "status": {
+          "new": "Nouveau",
+          "updated": "Mis à jour"
+        },
         "discardChangesTitle": "Abandonner les modifications ?",
         "discardChangesMessage": "Vous avez des modifications non enregistrées de positions manuelles. Les abandonner ?",
         "deleteTitle": "Supprimer la position manuelle",
@@ -3829,7 +3912,10 @@
           "relatedAccount": "Compte associé",
           "active": "Statut"
         },
-        "summary": { "active": "Actif", "inactive": "Inactif" }
+        "summary": {
+          "active": "Actif",
+          "inactive": "Inactif"
+        }
       },
       "bankLoans": {
         "title": "Prêts manuels",
@@ -3878,7 +3964,9 @@
           "euriborUnavailable": "Les taux Euribor sont temporairement indisponibles.",
           "fixedRateDuration": "Taux fixe : {{years}} ans"
         },
-        "summary": { "interest": "Intérêt de {{rate}}%" }
+        "summary": {
+          "interest": "Intérêt de {{rate}}%"
+        }
       },
       "bankCredits": {
         "title": "Crédits manuels",
@@ -3901,7 +3989,9 @@
           "pledgedAmount": "Valeur des garanties données",
           "creation": "Date de début"
         },
-        "summary": { "interest": "Intérêt de {{rate}}%" }
+        "summary": {
+          "interest": "Intérêt de {{rate}}%"
+        }
       },
       "fundPortfolios": {
         "title": "Portefeuilles de fonds manuels",
@@ -3925,7 +4015,9 @@
           "accountRecommendation": "Associez un compte de portefeuille de fonds pour voir son solde avec vos fonds.",
           "accountHint": "Choisissez un compte manuel créé pour ce portefeuille afin de synchroniser les transferts."
         },
-        "summary": { "relatedAccount": "Compte associé" },
+        "summary": {
+          "relatedAccount": "Compte associé"
+        },
         "quickDrafts": {
           "title": "Portefeuilles de fonds existants",
           "description": "Vérifiez ces portefeuilles avant d'enregistrer pour associer les fonds immédiatement.",
@@ -3975,7 +4067,9 @@
         "validation": {
           "investment": "Renseignez au moins l'investissement initial ou le prix d'achat moyen."
         },
-        "summary": { "portfolio": "Portefeuille" }
+        "summary": {
+          "portfolio": "Portefeuille"
+        }
       },
       "stocks": {
         "title": "Actions manuelles",
@@ -4048,7 +4142,9 @@
           "clearSelection": "Effacer la sélection",
           "existing": "Existant"
         },
-        "validation": { "symbolOrName": "Saisissez un symbole ou un nom." }
+        "validation": {
+          "symbolOrName": "Saisissez un symbole ou un nom."
+        }
       },
       "deposits": {
         "title": "Dépôts manuels",
@@ -4589,7 +4685,9 @@
       "notes": "Notes",
       "annualAppreciation": "Valorisation annuelle (%)"
     },
-    "rent": { "vacancyRate": "Taux de vacance (%)" },
+    "rent": {
+      "vacancyRate": "Taux de vacance (%)"
+    },
     "costs": {
       "percentageOfRent": "% du loyer",
       "calculateByRentPercentage": "Calculer en pourcentage du loyer",

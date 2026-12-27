@@ -8,6 +8,7 @@ export type GainsProductType =
   | ProductType.DEPOSIT
   | ProductType.FACTORING
   | ProductType.REAL_ESTATE_CF
+  | ProductType.CROWDLENDING
 
 export type FixedIncomeAccrual = "NONE" | "NET" | "GROSS"
 

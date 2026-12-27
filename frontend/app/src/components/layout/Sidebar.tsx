@@ -88,6 +88,8 @@ export function Sidebar() {
           const product = entity.products[pt]
           if (!product) return false
           if (product.entries && product.entries.length > 0) return true
+          if ("total" in product && product.total && product.total > 0)
+            return true
           return Array.isArray(product) && product.length > 0
         })
     }
@@ -136,6 +138,13 @@ export function Sidebar() {
         productType: ProductType.REAL_ESTATE_CF,
         key: "real-estate-cf",
         hasData: hasProductEntries(ProductType.REAL_ESTATE_CF),
+      },
+      {
+        path: "/investments/crowdlending",
+        label: t.common.crowdlending,
+        productType: ProductType.CROWDLENDING,
+        key: "crowdlending",
+        hasData: hasProductEntries(ProductType.CROWDLENDING),
       },
       {
         path: "/investments/crypto",

@@ -264,12 +264,29 @@ export interface Deposits {
   entries: Deposit[]
 }
 
+export interface CrowdlendingDistributionBucket {
+  total: number
+  count: number
+}
+
+export interface CrowdlendingDistribution {
+  active?: CrowdlendingDistributionBucket
+  gracePeriod?: CrowdlendingDistributionBucket
+  late1_15?: CrowdlendingDistributionBucket
+  late16_30?: CrowdlendingDistributionBucket
+  late31_60?: CrowdlendingDistributionBucket
+  default?: CrowdlendingDistributionBucket
+  badDebt?: CrowdlendingDistributionBucket
+  recovery?: CrowdlendingDistributionBucket
+  total?: CrowdlendingDistributionBucket
+}
+
 export interface Crowdlending {
   id: string
   total: number
   weighted_interest_rate: number
   currency: string
-  distribution: any
+  distribution: CrowdlendingDistribution | null
   entries: any[]
 }
 

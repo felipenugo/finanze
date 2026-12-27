@@ -10,6 +10,7 @@ import FundsInvestmentPage from "./pages/FundsInvestmentPage"
 import DepositsInvestmentPage from "./pages/DepositsInvestmentPage"
 import FactoringInvestmentPage from "./pages/FactoringInvestmentPage"
 import RealEstateCFInvestmentPage from "./pages/RealEstateCFInvestmentPage"
+import CrowdlendingInvestmentPage from "./pages/CrowdlendingInvestmentPage"
 import CryptoInvestmentPage from "./pages/CryptoInvestmentPage"
 import CommoditiesInvestmentPage from "./pages/CommoditiesInvestmentPage"
 import MarketForecastInvestmentPage from "./pages/MarketForecastInvestmentPage"
@@ -210,6 +211,10 @@ function App() {
                       <Route
                         path="/investments/real-estate-cf"
                         element={<RealEstateCFInvestmentPage />}
+                      />
+                      <Route
+                        path="/investments/crowdlending"
+                        element={<CrowdlendingInvestmentPage />}
                       />
                       <Route
                         path="/investments/crypto"

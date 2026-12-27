@@ -116,7 +116,8 @@
     "notAvailableOnPlatform": "Auf dieser Plattform nicht verfügbar",
     "unknown": "Unbekannt",
     "unknownEntity": "Unbekanntes Institut",
-    "unknownToken": "Unbekannter Token"
+    "unknownToken": "Unbekannter Token",
+    "crowdlending": "Crowdlending"
   },
   "release": {
     "newVersionAvailable": "Neue Version verfügbar",
@@ -353,6 +354,25 @@
       "sortMaturity": "Fälligkeit",
       "sortStartDate": "Startdatum",
       "sortInvested": "Betrag"
+    },
+    "crowdlending": {
+      "emptyTitle": "Keine Crowdlending-Investitionen",
+      "byStatus": "Nach Status",
+      "byEntity": "Nach Anbieter",
+      "loans": "Kredite",
+      "estimatedAnnualReturn": "Geschätzte Jahresrendite",
+      "loanDistribution": "Verteilung nach Kreditstatus",
+      "statuses": {
+        "active": "Aktiv",
+        "gracePeriod": "Kulanzfrist",
+        "late1_15": "1–15 Tage überfällig",
+        "late16_30": "16–30 Tage überfällig",
+        "late31_60": "31–60 Tage überfällig",
+        "recovery": "In Einholung",
+        "default": "Ausfall",
+        "badDebt": "Uneinbringlich"
+      },
+      "snapshotHint": "Mintos stellt nur aktuelle Kreditsalden ohne historischen Verlauf bereit; die Entwicklung wächst ab deiner ersten Synchronisierung täglich mit."
     }
   },
   "marketForecast": {
@@ -1465,7 +1485,7 @@
             },
             {
               "type": "text",
-              "value": "\u00a0·\u00a0"
+              "value": " · "
             },
             {
               "type": "link",

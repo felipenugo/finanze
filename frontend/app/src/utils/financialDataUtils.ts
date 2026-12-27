@@ -3382,6 +3382,7 @@ export const getAvailableInvestmentTypes = (
           ProductType.DEPOSIT,
           ProductType.FACTORING,
           ProductType.REAL_ESTATE_CF,
+          ProductType.CROWDLENDING,
           ProductType.CRYPTO,
         ]
 

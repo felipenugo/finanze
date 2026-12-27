@@ -268,6 +268,8 @@ export const getProductTypeColor = (type: ProductType): string => {
       return "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100"
     case ProductType.REAL_ESTATE_CF:
       return "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-100"
+    case ProductType.CROWDLENDING:
+      return "bg-pink-100 text-pink-800 dark:bg-pink-900 dark:text-pink-100"
     case ProductType.FUND_PORTFOLIO:
       return "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900 dark:text-fuchsia-100"
     case ProductType.BOND:

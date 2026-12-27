@@ -98,6 +98,11 @@ _SCHEMA = """
         currency CHAR(3), pending_amount TEXT, interest_rate TEXT, start DATETIME,
         maturity DATE, extended_maturity DATE, extended_interest_rate TEXT
     );
+    CREATE TABLE crowdlending_positions (
+        id CHAR(36) PRIMARY KEY, global_position_id CHAR(36),
+        currency CHAR(3), distribution JSON, total TEXT,
+        weighted_interest_rate TEXT
+    );
     CREATE TABLE investment_transactions (
         id CHAR(36) PRIMARY KEY, ref TEXT, entity_id CHAR(36),
         entity_account_id CHAR(36), source TEXT, product_type TEXT, type TEXT,
@@ -4533,3 +4538,42 @@ class TestSnapshotColumns:
         assert together[ProductType.DEPOSIT].interest_rate == Dezimal("0.02")
         assert together[ProductType.DEPOSIT].maturity == date(2025, 2, 1)
         assert together[ProductType.CRYPTO].quantity == Dezimal(1)
+
+
+class TestCrowdlendingGainsTimeline:
+    @pytest.mark.asyncio
+    async def test_crowdlending_snapshots_timeline(self, setup):
+        repository, conn = setup
+        entity_id = uuid4()
+        p1 = _insert_position(conn, entity_id, "2025-01-01")
+        p2 = _insert_position(conn, entity_id, "2025-01-05")
+        conn.execute(
+            "INSERT INTO crowdlending_positions "
+            "(id, global_position_id, currency, distribution, total, weighted_interest_rate) "
+            "VALUES (?, ?, 'EUR', '{}', '1000', '0.115')",
+            (str(uuid4()), p1),
+        )
+        conn.execute(
+            "INSERT INTO crowdlending_positions "
+            "(id, global_position_id, currency, distribution, total, weighted_interest_rate) "
+            "VALUES (?, ?, 'EUR', '{}', '1050', '0.12')",
+            (str(uuid4()), p2),
+        )
+
+        use_case = _use_case(repository)
+        result = await use_case.execute(
+            GainsTimelineQuery(
+                assets=[GainsAssetFilter(product_type=ProductType.CROWDLENDING)],
+                base_currency="EUR",
+                entities=[entity_id],
+                from_date=date(2025, 1, 1),
+                to_date=date(2025, 1, 5),
+                calculation_mode=GainsCalculationMode.SNAPSHOTS,
+            )
+        )
+
+        assert len(result.points) >= 2
+        assert result.points[0].date == date(2025, 1, 1)
+        assert result.points[0].metrics.value == Dezimal(1000)
+        assert result.points[-1].date == date(2025, 1, 5)
+        assert result.points[-1].metrics.value == Dezimal(1050)

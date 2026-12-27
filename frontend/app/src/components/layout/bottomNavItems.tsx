@@ -88,6 +88,11 @@ export function useBottomNavCatalog(): Record<BottomNavItemId, BottomNavEntry> {
         t.common.realEstateCfInvestments,
         ProductType.REAL_ESTATE_CF,
       ),
+      crowdlending: asset(
+        "/investments/crowdlending",
+        t.common.crowdlending,
+        ProductType.CROWDLENDING,
+      ),
       crypto: asset(
         "/investments/crypto",
         t.common.cryptoInvestments,

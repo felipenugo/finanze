@@ -104,6 +104,8 @@ interface InvestmentEvolutionTimelineProps {
   allTime?: boolean
   /** Changes whenever what is charted was saved again, to load it anew. */
   revision?: string
+  /** Current live value in `currency` to append for today when not yet in historical snapshots. */
+  currentValue?: number
 }
 
 function formatDateValue(date: Date): string {
@@ -386,6 +388,7 @@ function EvolutionChart({
   isFullRange,
   benchmarkId,
   revision,
+  currentValue,
   onWarningsChange,
   onIndexAvailabilityChange,
 }: {
@@ -396,6 +399,7 @@ function EvolutionChart({
   isFullRange: boolean
   benchmarkId: BenchmarkId | null
   revision?: string
+  currentValue?: number
   onWarningsChange: (warnings: GainsWarning[]) => void
   onIndexAvailabilityChange: (hasIndex: boolean) => void
 }) {
@@ -474,9 +478,38 @@ function EvolutionChart({
   )
 
   const chartCurrency = timeline?.currency || currency
-  const points = timeline?.points || []
+  const points = useMemo(() => {
+    const raw = timeline?.points || []
+    if (
+      currentValue == null ||
+      !Number.isFinite(currentValue) ||
+      currentValue <= 0
+    ) {
+      return raw
+    }
+    const todayStr = formatDateValue(new Date())
+    if (rangeBounds.to && rangeBounds.to < todayStr) {
+      return raw
+    }
+    if (raw.length > 0 && raw[raw.length - 1].date >= todayStr) {
+      return raw
+    }
+    const livePoint: GainsTimelinePoint = {
+      date: todayStr,
+      value: currentValue,
+      cost_basis: 0,
+      net_contributions: 0,
+      gain: null,
+      period_return: null,
+      index: null,
+      net_return_flows: 0,
+      breakdown: {},
+      estimated: false,
+    }
+    return [...raw, livePoint]
+  }, [timeline?.points, currentValue, rangeBounds.to])
   const hasEstimated = points.some(point => point.estimated)
-  const chartData = hasEstimated
+  const rawChartData = hasEstimated
     ? points.map((point, position) => {
         // the neighbour points join both series, so the line stays continuous
         const nearEstimated =
@@ -491,6 +524,13 @@ function EvolutionChart({
         }
       })
     : points.map(point => ({ ...point, ts: dayTime(point.date) }))
+  const isSinglePoint = rawChartData.length === 1
+  const chartData = isSinglePoint
+    ? [
+        rawChartData[0],
+        { ...rawChartData[0], ts: rawChartData[0].ts + 12 * 3_600_000 },
+      ]
+    : rawChartData
   const formatAxisDate = (ts: number) => {
     const date = new Date(ts)
     if (Number.isNaN(date.getTime())) return ""
@@ -820,6 +860,7 @@ export function InvestmentEvolutionTimeline({
   onExpandedChange,
   allTime = false,
   revision,
+  currentValue,
 }: InvestmentEvolutionTimelineProps) {
   const { t } = useI18n()
   const isDesktop = useIsDesktop()
@@ -975,6 +1016,7 @@ export function InvestmentEvolutionTimeline({
               isFullRange={!hasCustomRange && range === widestRange}
               benchmarkId={chartBenchmarkId}
               revision={revision}
+              currentValue={currentValue}
               onWarningsChange={setWarnings}
               onIndexAvailabilityChange={setHasIndex}
             />

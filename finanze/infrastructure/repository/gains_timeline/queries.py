@@ -230,6 +230,32 @@ class GainsTimelineQueries(str, Enum):
              NULL AS piece_key,
              NULL AS cost_currency
         FROM real_estate_cf_positions
+        UNION ALL
+        SELECT global_position_id,
+               'CROWDLENDING' AS product_type,
+               'CROWDLENDING:' || currency AS asset_key,
+               NULL AS portfolio_name,
+               NULL AS equity_type,
+               currency,
+               total AS market_value,
+               NULL AS quantity,
+               NULL AS quantity_unit,
+               NULL AS commodity_type,
+               NULL AS weight,
+               NULL AS weight_unit,
+               NULL AS cost_basis,
+               weighted_interest_rate AS interest_rate,
+               NULL AS start_date,
+               NULL AS maturity,
+               NULL AS extended_maturity,
+               NULL AS extended_interest_rate,
+               NULL AS late_interest_rate,
+               NULL AS wallet_id,
+               NULL AS purchase_date,
+               NULL AS piece_row_id,
+               NULL AS piece_key,
+               NULL AS cost_currency
+        FROM crowdlending_positions
     """
 
     # what a movement does not say about its asset is taken from the snapshots that

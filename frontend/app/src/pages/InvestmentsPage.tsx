@@ -83,6 +83,14 @@ export default function InvestmentsPage() {
         assetId: "real-estate-cf" as const,
       },
       {
+        path: "/investments/crowdlending",
+        label: t.common.crowdlending,
+        icon: getIconForProductType(ProductType.CROWDLENDING, "h-8 w-8"),
+        color: "bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-200",
+        productType: ProductType.CROWDLENDING,
+        assetId: "crowdlending" as const,
+      },
+      {
         path: "/investments/crypto",
         label: t.common.cryptoInvestments,
         icon: getIconForProductType(ProductType.CRYPTO, "h-8 w-8"),

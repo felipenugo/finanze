@@ -49,7 +49,9 @@ vi.mock("@/i18n", () => ({
         from: "From",
         to: "To",
         clear: "Clear",
+        sinceDate: "Data since {date}",
         ranges: {
+          ALL: "All",
           "4Y": "4Y",
           "1Y": "1Y",
           YTD: "YTD",
@@ -1172,5 +1174,23 @@ describe("InvestmentEvolutionTimeline", () => {
     ).toHaveTextContent(
       "Some positions were converted at today's exchange rate.",
     )
+  })
+
+  it("orders period buttons chronologically from shortest to longest", async () => {
+    setDesktop(true)
+    api.getGainsTimeline.mockResolvedValue(timeline())
+
+    render(<InvestmentEvolutionTimeline query={query} currency="EUR" />)
+
+    await waitFor(() => expect(api.getGainsTimeline).toHaveBeenCalledTimes(1))
+    const buttons = screen
+      .getByTestId("evolution-timeline-periods")
+      .querySelectorAll("button")
+    expect([...buttons].map(b => b.textContent)).toEqual([
+      "1M",
+      "YTD",
+      "1Y",
+      "4Y",
+    ])
   })
 })

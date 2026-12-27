@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   LineChart as LineChartIcon,
+  SlidersHorizontal,
 } from "lucide-react"
 import {
   CartesianGrid,
@@ -18,6 +19,7 @@ import {
   YAxis,
 } from "recharts"
 
+import { AdvancedComparatorDialog } from "@/components/benchmark/AdvancedComparatorDialog"
 import { BenchmarkSelector } from "@/components/benchmark/BenchmarkSelector"
 import { BenchmarkSummary } from "@/components/benchmark/BenchmarkSummary"
 import { ReturnsTooltip } from "@/components/benchmark/ReturnsTooltip"
@@ -84,9 +86,9 @@ const TIME_AXIS: Pick<XAxisProps, "dataKey" | "type" | "scale" | "domain"> = {
 }
 type RangeKey = "ALL" | "4Y" | "1Y" | "YTD" | "1M"
 
-const RANGE_KEYS: RangeKey[] = ["4Y", "1Y", "YTD", "1M"]
+const RANGE_KEYS: RangeKey[] = ["1M", "YTD", "1Y", "4Y"]
 // for histories that are cheap to load in full and worth seeing whole
-const ALL_TIME_RANGE_KEYS: RangeKey[] = ["ALL", "1Y", "YTD", "1M"]
+const ALL_TIME_RANGE_KEYS: RangeKey[] = ["1M", "YTD", "1Y", "ALL"]
 const INITIAL_RANGE: RangeKey = "1Y"
 
 interface InvestmentEvolutionTimelineProps {
@@ -104,6 +106,10 @@ interface InvestmentEvolutionTimelineProps {
   allTime?: boolean
   /** Changes whenever what is charted was saved again, to load it anew. */
   revision?: string
+  /** Current live value in `currency` to append for today when not yet in historical snapshots. */
+  currentValue?: number
+  /** Custom label for the portfolio series in the advanced comparator. */
+  portfolioLabel?: string
 }
 
 function formatDateValue(date: Date): string {
@@ -386,8 +392,10 @@ function EvolutionChart({
   isFullRange,
   benchmarkId,
   revision,
+  currentValue,
   onWarningsChange,
   onIndexAvailabilityChange,
+  onTimelineChange,
 }: {
   queryKey: string
   currency: string
@@ -396,8 +404,10 @@ function EvolutionChart({
   isFullRange: boolean
   benchmarkId: BenchmarkId | null
   revision?: string
+  currentValue?: number
   onWarningsChange: (warnings: GainsWarning[]) => void
   onIndexAvailabilityChange: (hasIndex: boolean) => void
+  onTimelineChange?: (timeline: GainsTimeline | null) => void
 }) {
   const { t, locale } = useI18n()
   const { mode } = useDataDisplayMode()
@@ -412,6 +422,8 @@ function EvolutionChart({
   warningsCallback.current = onWarningsChange
   const indexCallback = useRef(onIndexAvailabilityChange)
   indexCallback.current = onIndexAvailabilityChange
+  const timelineCallback = useRef(onTimelineChange)
+  timelineCallback.current = onTimelineChange
   const rangeBounds = useMemo(() => {
     const rangedQuery = JSON.parse(queryKey) as GainsTimelineQuery
     return { from: rangedQuery.from_date, to: rangedQuery.to_date }
@@ -437,6 +449,7 @@ function EvolutionChart({
       .then(nextTimeline => {
         if (cancelled || sequence !== requestSequence.current) return
         setTimeline(nextTimeline)
+        timelineCallback.current?.(nextTimeline)
         warningsCallback.current(nextTimeline.warnings ?? [])
         indexCallback.current(hasIndexValues(nextTimeline.points ?? null))
       })
@@ -474,9 +487,38 @@ function EvolutionChart({
   )
 
   const chartCurrency = timeline?.currency || currency
-  const points = timeline?.points || []
+  const points = useMemo(() => {
+    const raw = timeline?.points || []
+    if (
+      currentValue == null ||
+      !Number.isFinite(currentValue) ||
+      currentValue <= 0
+    ) {
+      return raw
+    }
+    const todayStr = formatDateValue(new Date())
+    if (rangeBounds.to && rangeBounds.to < todayStr) {
+      return raw
+    }
+    if (raw.length > 0 && raw[raw.length - 1].date >= todayStr) {
+      return raw
+    }
+    const livePoint: GainsTimelinePoint = {
+      date: todayStr,
+      value: currentValue,
+      cost_basis: 0,
+      net_contributions: 0,
+      gain: null,
+      period_return: null,
+      index: null,
+      net_return_flows: 0,
+      breakdown: {},
+      estimated: false,
+    }
+    return [...raw, livePoint]
+  }, [timeline?.points, currentValue, rangeBounds.to])
   const hasEstimated = points.some(point => point.estimated)
-  const chartData = hasEstimated
+  const rawChartData = hasEstimated
     ? points.map((point, position) => {
         // the neighbour points join both series, so the line stays continuous
         const nearEstimated =
@@ -491,6 +533,47 @@ function EvolutionChart({
         }
       })
     : points.map(point => ({ ...point, ts: dayTime(point.date) }))
+  const isSinglePoint = rawChartData.length === 1
+  const isSparsePoints = points.length <= 5
+  const chartData = isSinglePoint
+    ? [
+        rawChartData[0],
+        { ...rawChartData[0], ts: rawChartData[0].ts + 12 * 3_600_000 },
+      ]
+    : rawChartData
+  const firstPointDate = points.length > 0 ? points[0].date : null
+  const delayedInception =
+    Boolean(rangeBounds.from && firstPointDate && firstPointDate > rangeBounds.from)
+  const valueXAxisDomain = useMemo<[number | string, number | string]>(() => {
+    if (!rangeBounds.from || rawChartData.length === 0) {
+      return ["dataMin", "dataMax"]
+    }
+    const fromTs = dayTime(rangeBounds.from)
+    const firstTs = rawChartData[0].ts
+    if (fromTs >= firstTs) {
+      return ["dataMin", "dataMax"]
+    }
+    const lastDataTs = chartData[chartData.length - 1].ts
+    const toTs = rangeBounds.to ? dayTime(rangeBounds.to) : lastDataTs
+    return [fromTs, Math.max(lastDataTs, toTs)]
+  }, [rangeBounds.from, rangeBounds.to, rawChartData, chartData])
+  const valueXAxisTicks = useMemo<number[] | undefined>(() => {
+    if (
+      !delayedInception ||
+      typeof valueXAxisDomain[0] !== "number" ||
+      typeof valueXAxisDomain[1] !== "number"
+    ) {
+      return undefined
+    }
+    const [start, end] = valueXAxisDomain
+    if (end <= start) return undefined
+    const steps = 4
+    const result: number[] = []
+    for (let i = 0; i <= steps; i++) {
+      result.push(Math.round(start + ((end - start) * i) / steps))
+    }
+    return result
+  }, [delayedInception, valueXAxisDomain])
   const formatAxisDate = (ts: number) => {
     const date = new Date(ts)
     if (Number.isNaN(date.getTime())) return ""
@@ -667,10 +750,21 @@ function EvolutionChart({
   }
 
   return (
-    <div
-      className="h-56 sm:h-64 lg:h-[360px]"
-      data-testid="evolution-timeline-chart"
-    >
+    <div data-testid="evolution-timeline-chart">
+      {delayedInception && firstPointDate && t.evolutionChart.sinceDate && (
+        <div className="mb-1.5 flex items-center justify-end px-6 lg:px-0">
+          <span
+            className="rounded-full bg-muted/70 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+            data-testid="evolution-timeline-since"
+          >
+            {t.evolutionChart.sinceDate.replace(
+              "{date}",
+              formatDate(new Date(dayTime(firstPointDate)), locale),
+            )}
+          </span>
+        </div>
+      )}
+      <div className="h-56 sm:h-64 lg:h-[360px]">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={chartData}
@@ -684,6 +778,8 @@ function EvolutionChart({
           />
           <XAxis
             {...TIME_AXIS}
+            domain={valueXAxisDomain}
+            ticks={valueXAxisTicks}
             height={28}
             tick={{ fontSize: 11 }}
             tickLine={false}
@@ -694,6 +790,15 @@ function EvolutionChart({
           />
           <YAxis yAxisId="value" hide domain={["auto", "auto"]} />
           <YAxis yAxisId="gain" hide domain={["auto", "auto"]} />
+          {delayedInception && rawChartData.length > 0 && (
+            <ReferenceLine
+              yAxisId="value"
+              x={rawChartData[0].ts}
+              stroke="hsl(var(--muted-foreground))"
+              strokeDasharray="3 3"
+              strokeOpacity={0.4}
+            />
+          )}
           {showGains && (
             <ReferenceLine
               yAxisId="gain"
@@ -760,7 +865,7 @@ function EvolutionChart({
             name={t.evolutionChart.value}
             stroke="hsl(var(--chart-1))"
             strokeWidth={2}
-            dot={false}
+            dot={isSparsePoints ? { r: 3.5 } : false}
             connectNulls={false}
             isAnimationActive
             animationDuration={400}
@@ -796,6 +901,7 @@ function EvolutionChart({
           )}
         </LineChart>
       </ResponsiveContainer>
+      </div>
       {!isPrivate && (
         <div className="sr-only">
           {formatCompactCurrency(
@@ -820,13 +926,15 @@ export function InvestmentEvolutionTimeline({
   onExpandedChange,
   allTime = false,
   revision,
+  currentValue,
+  portfolioLabel,
 }: InvestmentEvolutionTimelineProps) {
   const { t } = useI18n()
   const isDesktop = useIsDesktop()
   const [internalExpanded, setInternalExpanded] = useState(false)
   const isExpanded = expanded ?? internalExpanded
   const rangeKeys = allTime ? ALL_TIME_RANGE_KEYS : RANGE_KEYS
-  const widestRange = rangeKeys[0]
+  const widestRange = rangeKeys[rangeKeys.length - 1]
   const [range, setRange] = useState<RangeKey>(allTime ? "ALL" : INITIAL_RANGE)
   const [customFrom, setCustomFrom] = useState("")
   const [customTo, setCustomTo] = useState("")
@@ -835,6 +943,10 @@ export function InvestmentEvolutionTimeline({
   // last known availability, so the selector does not blink while reloading;
   // null until the first timeline says whether it has index values
   const [hasIndex, setHasIndex] = useState<boolean | null>(null)
+  const [loadedTimeline, setLoadedTimeline] = useState<GainsTimeline | null>(
+    null,
+  )
+  const [comparatorOpen, setComparatorOpen] = useState(false)
   const baseCurrency = query.base_currency || currency
   const benchmarkEnabled =
     supportsBenchmark && isBenchmarkCurrency(baseCurrency)
@@ -961,10 +1073,28 @@ export function InvestmentEvolutionTimeline({
                 onClear={clearCustomRange}
               />
               {benchmarkEnabled && hasIndex === true && (
-                <BenchmarkSelector
-                  value={benchmarkId}
-                  onChange={setBenchmarkPreference}
-                />
+                <>
+                  <BenchmarkSelector
+                    value={benchmarkId}
+                    onChange={setBenchmarkPreference}
+                  />
+                  {t.comparator && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 px-2 text-[11px]"
+                      onClick={() => setComparatorOpen(true)}
+                      title={t.comparator.openTooltip}
+                      data-testid="open-advanced-comparator"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                      <span className="hidden sm:inline">
+                        {t.comparator.openButton}
+                      </span>
+                    </Button>
+                  )}
+                </>
               )}
             </div>
             <EvolutionChart
@@ -975,9 +1105,25 @@ export function InvestmentEvolutionTimeline({
               isFullRange={!hasCustomRange && range === widestRange}
               benchmarkId={chartBenchmarkId}
               revision={revision}
+              currentValue={currentValue}
               onWarningsChange={setWarnings}
               onIndexAvailabilityChange={setHasIndex}
+              onTimelineChange={setLoadedTimeline}
             />
+            {comparatorOpen && (
+              <AdvancedComparatorDialog
+                open={comparatorOpen}
+                onOpenChange={setComparatorOpen}
+                currency={baseCurrency}
+                portfolioLabel={portfolioLabel}
+                initialTimeline={loadedTimeline}
+                portfolioQuery={query}
+                initialBenchmarkId={benchmarkId}
+                initialRange={
+                  range === "4Y" ? "3Y" : range === "ALL" ? "ALL" : range
+                }
+              />
+            )}
           </motion.div>
         )}
       </AnimatePresence>

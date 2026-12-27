@@ -55,10 +55,11 @@ FALLBACK_LOCALE = "en"
 
 
 def parse_sub_section_float(section: dict, fallback_locale: str) -> Dezimal | None:
-    if not section:
+    if not isinstance(section, dict):
         return None
 
-    value = section.get("detail", {}).get("text")
+    detail = section.get("detail")
+    value = detail.get("text") if isinstance(detail, dict) else None
     if value is None:
         return None
     if "free" in value.strip().lower():
@@ -67,10 +68,11 @@ def parse_sub_section_float(section: dict, fallback_locale: str) -> Dezimal | No
 
 
 def infer_locale_from_section(section: dict) -> str | None:
-    if not section:
+    if not isinstance(section, dict):
         return None
 
-    value = section.get("detail", {}).get("text")
+    detail = section.get("detail")
+    value = detail.get("text") if isinstance(detail, dict) else None
     if value is None:
         return None
     return infer_locale(value)
@@ -131,10 +133,13 @@ def parse_float(value: str, fallback_locale: str) -> Dezimal:
 
 
 def get_section(d, title):
-    if not d:
+    if not isinstance(d, list):
         return None
     for section in d:
-        if title.lower() in section.get("title", "").lower():
+        if (
+            isinstance(section, dict)
+            and title.lower() in (section.get("title") or "").lower()
+        ):
             return section
     return None
 
@@ -659,7 +664,7 @@ class TradeRepublicFetcher(FinancialEntityFetcher):
         self, registered_txs: set[str], options: FetchOptions
     ) -> Transactions:
         raw_txs = await self._client.get_transactions(
-            already_registered_ids=registered_txs
+            already_registered_ids=None if options.deep else registered_txs
         )
 
         investment_txs = []
@@ -1055,7 +1060,7 @@ class TradeRepublicFetcher(FinancialEntityFetcher):
                 .get("sections", [])
             )
             for section in tx_sections:
-                if "data" not in section:
+                if not isinstance(section, dict) or "data" not in section:
                     continue
                 section_data = section["data"]
                 inferred_locale = infer_locale_from_section(

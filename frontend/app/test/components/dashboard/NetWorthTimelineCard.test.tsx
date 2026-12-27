@@ -8,7 +8,9 @@ import {
 } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import NetWorthTimelineCard from "@/components/dashboard/NetWorthTimelineCard"
+import NetWorthTimelineCard, {
+  clearNetworthBackfillCache,
+} from "@/components/dashboard/NetWorthTimelineCard"
 import { clearBenchmarkHistoryCache } from "@/hooks/useBenchmarkHistory"
 import { BENCHMARK_PREFERENCE_KEY } from "@/hooks/useBenchmarkPreference"
 import { clearInvestmentReturnsCache } from "@/hooks/useInvestmentReturnsTimeline"
@@ -162,6 +164,7 @@ beforeEach(() => {
   localStorage.clear()
   clearBenchmarkHistoryCache()
   clearInvestmentReturnsCache()
+  clearNetworthBackfillCache()
   financialData.positionsData = positions(ProductType.STOCK_ETF)
   api.getNetworthTimeline.mockResolvedValue({ currency: "EUR", points: [] })
   api.getGainsTimeline.mockResolvedValue(gainsTimeline())
@@ -405,5 +408,86 @@ describe("NetWorthTimelineCard returns view", () => {
       await screen.findByTestId("networth-returns-scope"),
     ).toBeInTheDocument()
     expect(screen.getByText("About this comparison")).toBeInTheDocument()
+  })
+
+  it("orders period buttons chronologically and backfills aggregated history before todayPoint", async () => {
+    api.getGainsTimeline.mockResolvedValue({
+      ...gainsTimeline(),
+      points: [
+        {
+          date: isoDaysAgo(90),
+          value: 2000,
+          cost_basis: 2000,
+          net_contributions: 2000,
+          gain: 0,
+          period_return: null,
+          index: 100,
+          breakdown: {
+            FUND: {
+              value: 2000,
+              cost_basis: 2000,
+              net_contributions: 2000,
+              gain: 0,
+              period_return: null,
+              index: 100,
+            },
+          },
+        },
+        {
+          date: isoDaysAgo(30),
+          value: 2400,
+          cost_basis: 2000,
+          net_contributions: 2000,
+          gain: 400,
+          period_return: null,
+          index: 120,
+          breakdown: {
+            FUND: {
+              value: 2400,
+              cost_basis: 2000,
+              net_contributions: 2000,
+              gain: 400,
+              period_return: null,
+              index: 120,
+            },
+          },
+        },
+      ],
+    })
+
+    render(
+      <I18nProvider>
+        <NetWorthTimelineCard
+          todayPoint={{
+            date: isoDaysAgo(0),
+            total: 3600,
+            breakdown: { ACCOUNT: 1000, FUND: 2600 },
+          }}
+        />
+      </I18nProvider>,
+    )
+
+    await waitFor(() => expect(api.getGainsTimeline).toHaveBeenCalled())
+    const summary = await screen.findByTestId("networth-aggregated-summary")
+    expect(summary).toHaveTextContent("€3,600.00")
+    expect(await screen.findByTestId("networth-period-delta")).toHaveTextContent(
+      "+€600.00",
+    )
+    expect(
+      screen.getByTestId("networth-period-delta").textContent,
+    ).not.toContain("%")
+    expect(
+      await screen.findByTestId("networth-investment-twr"),
+    ).toHaveTextContent("+€400.00(+20.00%)")
+    const rangeNames = ["1W", "1M", "3M", "6M", "YTD", "1Y", "All"]
+    const renderedRanges = rangeNames.map(
+      name => screen.getAllByRole("button", { name })[0],
+    )
+    for (let i = 1; i < renderedRanges.length; i++) {
+      expect(
+        renderedRanges[i - 1].compareDocumentPosition(renderedRanges[i]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
   })
 })

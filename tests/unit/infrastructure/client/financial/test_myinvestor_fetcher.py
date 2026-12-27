@@ -1254,3 +1254,47 @@ async def test_blocked_investment_txs_are_not_swallowed():
         )
 
     fetcher.fetch_stock_txs.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_transactions_uses_earliest_account_and_security_creation_date():
+    fetcher = MyInvestorFetcherV2()
+    fetcher._client = MagicMock()
+    fetcher._get_active_owned_accounts = AsyncMock(
+        return_value=[
+            {
+                "accountId": "portfolio-cash",
+                "accountType": "CASH_PORTFOLIO",
+                "creationDate": "2026-09-15",
+            },
+            {
+                "accountId": "main-cash",
+                "accountType": "CASH_ACCOUNT",
+                "creationDate": "2026-07-05",
+            },
+        ]
+    )
+    fetcher._get_related_security_account = AsyncMock(
+        side_effect=[
+            {"accountId": "sec-portfolio", "creationDate": "2026-07-01"},
+            {"accountId": "sec-main"},
+        ]
+    )
+    fetcher._get_investment_txs = AsyncMock(return_value=[])
+    fetcher._classify_account_txs = AsyncMock(
+        return_value={
+            "deposit": [],
+            "interests": [],
+            "portfolio": [],
+            "movements": [],
+            "dividends": [],
+        }
+    )
+    fetcher._client.get_pension_accounts = AsyncMock(return_value=[])
+
+    await fetcher.transactions(set(), _pointer_options())
+
+    first_call_min_date = fetcher._get_investment_txs.await_args_list[0].args[2]
+    second_call_min_date = fetcher._get_investment_txs.await_args_list[1].args[2]
+    assert first_call_min_date == date(2026, 7, 1)
+    assert second_call_min_date == date(2026, 7, 5)

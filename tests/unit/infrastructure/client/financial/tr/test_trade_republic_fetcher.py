@@ -657,6 +657,77 @@ class TestFetcherTransactionsHardening:
         assert swap_to.shares == Dezimal("7.360204")
         assert swap_to.amount == Dezimal(0)
 
+    @pytest.mark.asyncio
+    async def test_nested_sub_section_with_dict_header_maps_mutual_fund_tx(self):
+        fetcher = _make_fetcher()
+        nested_fund_tx = {
+            "id": "tx-fund-july",
+            "title": "MSCI World Index Fund",
+            "subtitle": "Saving executed",
+            "status": "EXECUTED",
+            "eventType": "MUTUAL_FUND_TRADE_EXECUTED",
+            "timestamp": "2026-07-15T10:00:00.000+00:00",
+            "amount": {"currency": "EUR", "value": "-150.00"},
+            "icon": "logos/IE00B03HD191/v2",
+            "details": {
+                "sections": [
+                    {
+                        "title": "Overview",
+                        "data": [
+                            {"title": "Total", "detail": {"text": "€150.00"}},
+                            {"title": "Fee", "detail": {"text": "Free"}},
+                            {
+                                "title": "Transaction",
+                                "detail": {
+                                    "action": {
+                                        "payload": {
+                                            "sections": [
+                                                {
+                                                    "type": "header",
+                                                    "data": {
+                                                        "icon": "logos/IE00B03HD191/v2",
+                                                        "status": "executed",
+                                                    },
+                                                },
+                                                {
+                                                    "type": "table",
+                                                    "data": [
+                                                        {
+                                                            "title": "Shares",
+                                                            "detail": {"text": "5.00"},
+                                                        },
+                                                        {
+                                                            "title": "Tax",
+                                                            "detail": {"text": "€0.00"},
+                                                        },
+                                                    ],
+                                                },
+                                            ]
+                                        }
+                                    }
+                                },
+                            },
+                        ],
+                    }
+                ]
+            },
+        }
+        fetcher._client.get_instrument_details = AsyncMock(
+            return_value={"typeId": "MUTUALFUND"}
+        )
+        fetcher._client.get_transactions = AsyncMock(return_value=[nested_fund_tx])
+        fetcher._client.close = AsyncMock()
+
+        txs = await fetcher.transactions(set(), FetchOptions(deep=True))
+
+        fetcher._client.get_transactions.assert_any_await(already_registered_ids=None)
+        assert len(txs.investment) == 1
+        inv = txs.investment[0]
+        assert inv.product_type == ProductType.FUND
+        assert inv.isin == "IE00B03HD191"
+        assert inv.shares == Dezimal("5")
+        assert inv.amount == Dezimal("150")
+
 
 class TestFetcherAutoContributionsHardening:
     @pytest.mark.asyncio

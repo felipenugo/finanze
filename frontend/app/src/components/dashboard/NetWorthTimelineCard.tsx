@@ -15,6 +15,8 @@ import {
 import {
   CalendarDays,
   Check,
+  ChevronDown,
+  ChevronUp,
   LineChart as LineChartIcon,
   Maximize2,
   Minimize2,
@@ -31,6 +33,7 @@ import {
 } from "@/components/ui/Popover"
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner"
 import { Sensitive } from "@/components/ui/Sensitive"
+import { AdvancedComparatorDialog } from "@/components/benchmark/AdvancedComparatorDialog"
 import { BenchmarkSelector } from "@/components/benchmark/BenchmarkSelector"
 import { BenchmarkSummary } from "@/components/benchmark/BenchmarkSummary"
 import { ReturnsTooltip } from "@/components/benchmark/ReturnsTooltip"
@@ -54,9 +57,13 @@ import {
   ASSET_TYPE_TO_COLOR_MAP,
   getIconForAssetType,
 } from "@/utils/dashboardUtils"
-import { getNetworthTimeline } from "@/services/api"
+import { getGainsTimeline, getNetworthTimeline } from "@/services/api"
 import { useDataDisplayMode } from "@/context/DataDisplayModeContext"
 import { DataDisplayMode } from "@/types"
+import type {
+  GainsProductType,
+  GainsTimeline,
+} from "@/types/gainsTimeline"
 import type { NetworthTimelinePoint } from "@/types/networthTimeline"
 import type { ComparisonWindow, ReturnsChartRow } from "@/types/benchmark"
 import { ProductType, type EntitiesPosition } from "@/types/position"
@@ -70,13 +77,88 @@ import {
   isBenchmarkCurrency,
 } from "@/utils/benchmarkComparison"
 
-type RangeKey = "ALL" | "1Y" | "6M" | "3M" | "1M" | "1W"
+type RangeKey = "1W" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "ALL"
+
+type ChartStyle = "area" | "stacked" | "lines"
 
 type TimelineView = "networth" | "returns"
 
 const TIMELINE_VIEWS: TimelineView[] = ["networth", "returns"]
 
 const RETURNS_PRODUCT_TYPES = [ProductType.STOCK_ETF, ProductType.FUND]
+
+const BACKFILL_PRODUCT_TYPES: GainsProductType[] = [
+  ProductType.STOCK_ETF,
+  ProductType.FUND,
+  ProductType.CRYPTO,
+  ProductType.COMMODITY,
+  ProductType.DEPOSIT,
+  ProductType.FACTORING,
+  ProductType.REAL_ESTATE_CF,
+  ProductType.CROWDLENDING,
+]
+
+interface BackfillCacheEntry {
+  key: string
+  timeline?: GainsTimeline
+  promise?: Promise<GainsTimeline>
+}
+
+let backfillCache: BackfillCacheEntry | null = null
+
+export function clearNetworthBackfillCache() {
+  backfillCache = null
+}
+
+function loadBackfillGainsTimeline(
+  key: string,
+  currency: string,
+  productTypes: GainsProductType[],
+): Promise<GainsTimeline> {
+  if (backfillCache?.key === key) {
+    if (backfillCache.timeline) {
+      return Promise.resolve(backfillCache.timeline)
+    }
+    if (backfillCache.promise) {
+      return backfillCache.promise
+    }
+  }
+  const entry: BackfillCacheEntry = { key }
+  entry.promise = getGainsTimeline({
+    assets: productTypes.map(product_type => ({ product_type })),
+    base_currency: currency,
+    calculation_mode: "HYBRID",
+  }).then(
+    timeline => {
+      if (backfillCache === entry) {
+        entry.timeline = timeline
+        entry.promise = undefined
+      }
+      return timeline
+    },
+    err => {
+      if (backfillCache === entry) {
+        backfillCache = null
+      }
+      throw err
+    },
+  )
+  backfillCache = entry
+  return entry.promise
+}
+
+function formatLocalIsoDate(d: Date): string {
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, "0")
+  const day = String(d.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
+
+function dayTime(day: string): number {
+  const clean = day.trim()
+  const [year, month, date] = clean.split("-").map(Number)
+  return new Date(year, month - 1, date).getTime()
+}
 
 function hasProductEntries(
   positionsData: EntitiesPosition | null,
@@ -115,7 +197,7 @@ function returnsSourceSignature(
   return parts.join("|")
 }
 
-const RANGE_KEYS: RangeKey[] = ["ALL", "1Y", "6M", "3M", "1M", "1W"]
+const RANGE_KEYS: RangeKey[] = ["1W", "1M", "3M", "6M", "YTD", "1Y", "ALL"]
 
 const TYPE_ORDER = [
   "ACCOUNT",
@@ -201,6 +283,9 @@ function rangeCutoff(range: RangeKey): string | null {
     case "1Y":
       d.setFullYear(d.getFullYear() - 1)
       break
+    case "YTD":
+      d.setMonth(0, 1)
+      break
     case "6M":
       d.setMonth(d.getMonth() - 6)
       break
@@ -214,13 +299,13 @@ function rangeCutoff(range: RangeKey): string | null {
       d.setDate(d.getDate() - 7)
       break
   }
-  return d.toISOString().split("T")[0]
+  return formatLocalIsoDate(d)
 }
 
 const PREFS_KEY = "finanze.networth-timeline-opts"
 
 function readPrefs(): {
-  chartType: "stacked" | "lines"
+  chartStyle?: ChartStyle
   showTotal: boolean
   fitYAxis?: boolean
   hiddenTypes: string[]
@@ -285,8 +370,8 @@ export default function NetWorthTimelineCard({
   const [coveredFrom, setCoveredFrom] = useState<string | null>(
     rangeCutoff(INITIAL_RANGE),
   )
-  const [chartType, setChartType] = useState<"stacked" | "lines">(
-    () => readPrefs()?.chartType ?? "stacked",
+  const [chartType, setChartType] = useState<ChartStyle>(
+    () => readPrefs()?.chartStyle ?? "area",
   )
   const [showTotal, setShowTotal] = useState(
     () => readPrefs()?.showTotal ?? true,
@@ -307,7 +392,7 @@ export default function NetWorthTimelineCard({
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
-          chartType,
+          chartStyle: chartType,
           showTotal,
           fitYAxis,
           hiddenTypes: [...hiddenTypes],
@@ -437,7 +522,7 @@ export default function NetWorthTimelineCard({
     }
   }, [range, customFrom, customTo, coveredFrom, defaultCurrency, isReturnsView])
 
-  const allPoints = useMemo(() => {
+  const snapshotPoints = useMemo(() => {
     if (isForecast) {
       return todayPoint ? [todayPoint, forecastPoint!] : [forecastPoint!]
     }
@@ -450,6 +535,142 @@ export default function NetWorthTimelineCard({
     }
     return [...backendPoints, todayPoint]
   }, [backendPoints, todayPoint, forecastPoint, isForecast])
+
+  const activeBackfillTypes = useMemo<GainsProductType[]>(() => {
+    if (!todayPoint || isForecast) return []
+    const present = new Set<GainsProductType>()
+    for (const pt of BACKFILL_PRODUCT_TYPES) {
+      if ((todayPoint.breakdown[pt] ?? 0) > 0) {
+        present.add(pt)
+      }
+    }
+    if (positionsData?.positions) {
+      for (const list of Object.values(positionsData.positions)) {
+        for (const pos of list) {
+          for (const pt of BACKFILL_PRODUCT_TYPES) {
+            const prod = pos.products[pt] as
+              | { entries?: unknown[]; total?: number }
+              | undefined
+            if (
+              (prod?.entries?.length ?? 0) > 0 ||
+              (typeof prod?.total === "number" && prod.total > 0)
+            ) {
+              present.add(pt)
+            }
+          }
+        }
+      }
+    }
+    return [...present]
+  }, [todayPoint, isForecast, positionsData])
+
+  const backfillCacheKey = useMemo(() => {
+    if (!todayPoint || activeBackfillTypes.length === 0) return ""
+    return [
+      currency,
+      todayPoint.date,
+      Math.round(todayPoint.total),
+      ...activeBackfillTypes.sort(),
+    ].join("|")
+  }, [currency, todayPoint, activeBackfillTypes])
+
+  const [backfillTimeline, setBackfillTimeline] =
+    useState<GainsTimeline | null>(() =>
+      backfillCacheKey && backfillCache?.key === backfillCacheKey
+        ? (backfillCache.timeline ?? null)
+        : null,
+    )
+
+  useEffect(() => {
+    if (
+      isForecast ||
+      isReturnsView ||
+      loading ||
+      !todayPoint ||
+      activeBackfillTypes.length === 0 ||
+      !backfillCacheKey
+    ) {
+      return
+    }
+    if (backfillCache?.key === backfillCacheKey && backfillCache.timeline) {
+      setBackfillTimeline(backfillCache.timeline)
+      return
+    }
+    let cancelled = false
+    loadBackfillGainsTimeline(backfillCacheKey, currency, activeBackfillTypes)
+      .then(tl => {
+        if (!cancelled) setBackfillTimeline(tl)
+      })
+      .catch(() => {
+        // non-fatal: falls back to snapshot history
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [
+    isForecast,
+    isReturnsView,
+    loading,
+    todayPoint,
+    activeBackfillTypes,
+    backfillCacheKey,
+    currency,
+  ])
+
+  const allPoints = useMemo(() => {
+    if (isForecast || !backfillTimeline?.points?.length || !snapshotPoints.length) {
+      return snapshotPoints
+    }
+    const anchor = snapshotPoints[0]
+    const prePoints = backfillTimeline.points.filter(p => p.date < anchor.date)
+    if (prePoints.length === 0) {
+      return snapshotPoints
+    }
+    const reconstructedTypes = new Set<string>()
+    for (const pt of activeBackfillTypes) {
+      if (prePoints.some(p => (p.breakdown?.[pt]?.value ?? 0) > 0)) {
+        reconstructedTypes.add(pt)
+      }
+    }
+    if (
+      reconstructedTypes.size === 0 &&
+      activeBackfillTypes.length === 1 &&
+      prePoints.some(p => p.value > 0)
+    ) {
+      reconstructedTypes.add(activeBackfillTypes[0])
+    }
+    if (reconstructedTypes.size === 0) {
+      return snapshotPoints
+    }
+    const reconstructedSeries: NetworthTimelinePoint[] = prePoints.map(gp => {
+      const breakdown: Record<string, number> = {}
+      let total = 0
+      for (const [bucket, anchorVal] of Object.entries(anchor.breakdown)) {
+        if (!reconstructedTypes.has(bucket)) {
+          breakdown[bucket] = anchorVal
+          total += anchorVal
+        }
+      }
+      for (const pt of reconstructedTypes) {
+        const val =
+          gp.breakdown?.[pt]?.value ??
+          (reconstructedTypes.size === 1 ? gp.value : 0)
+        breakdown[pt] = val
+        total += val
+      }
+      return {
+        date: gp.date,
+        total,
+        breakdown,
+      }
+    })
+    return [...reconstructedSeries, ...snapshotPoints]
+  }, [
+    isForecast,
+    backfillTimeline,
+    snapshotPoints,
+    activeBackfillTypes,
+  ])
 
   const allTypes = useMemo(() => {
     const present = new Set<string>()
@@ -517,6 +738,7 @@ export default function NetWorthTimelineCard({
   const returnsTimeline = returnsState.timeline
   const returnsCurrency = returnsTimeline?.currency || defaultCurrency
   const [benchmarkPreference, setBenchmarkPreference] = useBenchmarkPreference()
+  const [comparatorOpen, setComparatorOpen] = useState(false)
   const canCompare = isBenchmarkCurrency(defaultCurrency)
   const benchmarkId = isReturnsView && canCompare ? benchmarkPreference : null
   // an index-less history cannot be compared, so it does not need a benchmark
@@ -582,8 +804,11 @@ export default function NetWorthTimelineCard({
   )
 
   const chartData = useMemo(() => {
-    return filteredPoints.map(point => {
-      const row: Record<string, number | string> = { date: point.date }
+    const rows = filteredPoints.map(point => {
+      const row: Record<string, number | string> = {
+        date: point.date,
+        ts: dayTime(point.date),
+      }
       let total = 0
       for (const type of visibleTypes) {
         const value = point.breakdown[type] ?? 0
@@ -595,7 +820,83 @@ export default function NetWorthTimelineCard({
       row.__p_total = total - plotOffset
       return row
     })
+    if (rows.length === 1) {
+      const baseTs = rows[0].ts as number
+      return [
+        { ...rows[0], date: `${rows[0].date} `, ts: baseTs - 12 * 3_600_000 },
+        rows[0],
+      ]
+    }
+    return rows
   }, [filteredPoints, visibleTypes, typeBaselines, plotOffset])
+
+  const activeCutoff = useMemo(
+    () => (isForecast ? null : neededCutoff(range, customFrom, customTo)),
+    [isForecast, range, customFrom, customTo],
+  )
+
+  const investmentWindowSummary = useMemo(() => {
+    if (isForecast || !backfillTimeline?.points?.length) return null
+    const windowPoints = backfillTimeline.points.filter(
+      p =>
+        (!returnsWindow.from || p.date >= returnsWindow.from) &&
+        (!returnsWindow.to || p.date <= returnsWindow.to),
+    )
+    if (windowPoints.length < 2) return null
+    const portfolioRet = buildPortfolioReturns(
+      backfillTimeline.points,
+      returnsWindow,
+    )
+    const firstPt = windowPoints[0]
+    const lastPt = windowPoints[windowPoints.length - 1]
+    const startFlow = firstPt.net_return_flows ?? firstPt.net_contributions
+    const endFlow = lastPt.net_return_flows ?? lastPt.net_contributions
+    const netFlowDelta = endFlow - startFlow
+    const marketGain = lastPt.value - firstPt.value - netFlowDelta
+    const twrByDate = new Map<string, number>()
+    if (portfolioRet) {
+      for (const row of portfolioRet.rows) {
+        twrByDate.set(row.date, row.portfolioPct * 100)
+      }
+    }
+    return {
+      twrPct:
+        portfolioRet != null ? portfolioRet.summary.portfolioReturn * 100 : null,
+      marketGain: Number.isFinite(marketGain) ? marketGain : null,
+      twrByDate,
+    }
+  }, [isForecast, backfillTimeline, returnsWindow])
+
+  const periodMetrics = useMemo(() => {
+    if (isForecast || filteredPoints.length === 0) return null
+    const firstRow = chartData[0]
+    const lastRow = chartData[chartData.length - 1]
+    const startVal = typeof firstRow?.__total === "number" ? firstRow.__total : 0
+    const endVal = typeof lastRow?.__total === "number" ? lastRow.__total : 0
+    const delta = endVal - startVal
+    const firstDate = filteredPoints[0].date
+    const delayedSince =
+      activeCutoff && firstDate > activeCutoff ? firstDate : null
+    return {
+      currentTotal: endVal,
+      delta,
+      delayedSince,
+    }
+  }, [isForecast, filteredPoints, chartData, activeCutoff])
+
+  const networthXAxisDomain = useMemo<[number | string, number | string]>(() => {
+    if (!activeCutoff || filteredPoints.length === 0) {
+      return ["dataMin", "dataMax"]
+    }
+    const cutoffTs = dayTime(activeCutoff)
+    const firstTs = dayTime(filteredPoints[0].date)
+    if (cutoffTs >= firstTs) {
+      return ["dataMin", "dataMax"]
+    }
+    const lastTs = dayTime(filteredPoints[filteredPoints.length - 1].date)
+    const toTs = customTo ? dayTime(customTo) : lastTs
+    return [cutoffTs, Math.max(lastTs, toTs)]
+  }, [activeCutoff, filteredPoints, customTo])
 
   const toggleType = useCallback((type: string) => {
     setHiddenTypes(prev => {
@@ -615,20 +916,38 @@ export default function NetWorthTimelineCard({
     setCustomTo("")
   }, [])
 
-  const handleDragStart = useCallback((e: { activeLabel?: string } | null) => {
-    if (e?.activeLabel) {
-      setDragStart(e.activeLabel)
-      setDragEnd(e.activeLabel)
+  const normalizeDragLabel = useCallback((rawLabel?: string | number) => {
+    if (rawLabel === undefined || rawLabel === null) return null
+    if (typeof rawLabel === "number" && Number.isFinite(rawLabel)) {
+      return formatLocalIsoDate(new Date(rawLabel))
     }
+    const str = String(rawLabel).trim()
+    if (/^\d+$/.test(str)) {
+      return formatLocalIsoDate(new Date(Number(str)))
+    }
+    return str
   }, [])
 
-  const handleDragMove = useCallback(
-    (e: { activeLabel?: string } | null) => {
-      if (dragStart && e?.activeLabel) {
-        setDragEnd(e.activeLabel)
+  const handleDragStart = useCallback(
+    (e: { activeLabel?: string | number } | null) => {
+      const clean = normalizeDragLabel(e?.activeLabel)
+      if (clean) {
+        setDragStart(clean)
+        setDragEnd(clean)
       }
     },
-    [dragStart],
+    [normalizeDragLabel],
+  )
+
+  const handleDragMove = useCallback(
+    (e: { activeLabel?: string | number } | null) => {
+      if (!dragStart) return
+      const clean = normalizeDragLabel(e?.activeLabel)
+      if (clean) {
+        setDragEnd(clean)
+      }
+    },
+    [dragStart, normalizeDragLabel],
   )
 
   const handleDragEnd = useCallback(() => {
@@ -676,6 +995,7 @@ export default function NetWorthTimelineCard({
   const linesFit = fitYAxis && chartType === "lines"
 
   const yAxisMax = useMemo(() => {
+    if (chartType === "area") return maxTotal
     if (chartType !== "lines" || (showTotal && !linesFit)) return maxTotal
     let m = showTotal ? maxTotal : 0
     for (const row of chartData) {
@@ -688,6 +1008,7 @@ export default function NetWorthTimelineCard({
   }, [chartType, showTotal, linesFit, chartData, visibleTypes, maxTotal])
 
   const yAxisMin = useMemo(() => {
+    if (chartType === "area") return minTotal
     if (chartType !== "lines" || (showTotal && !linesFit)) return minTotal
     let m = showTotal ? minTotal : Infinity
     for (const row of chartData) {
@@ -704,7 +1025,9 @@ export default function NetWorthTimelineCard({
     if (stackedFit) return plotOffset
     if (fitYAxis) return yAxisMin
     if (chartType === "stacked") return 0
-    return Math.max(0, yAxisMin - (yAxisMax - yAxisMin) * 0.1)
+    const spread = yAxisMax - yAxisMin
+    const pad = spread > 0 ? spread * 0.14 : Math.abs(yAxisMax) * 0.04
+    return Math.max(0, yAxisMin - pad)
   }, [stackedFit, plotOffset, fitYAxis, chartType, yAxisMin, yAxisMax])
 
   const yAxisDomain = useMemo(() => {
@@ -713,8 +1036,8 @@ export default function NetWorthTimelineCard({
       return [0, plotMax > 0 ? plotMax * 1.1 : 1] as [number, number]
     }
     if (fitYAxis) {
-      const range = yAxisMax - yAxisMin
-      const pad = range * 0.1 || Math.abs(yAxisMax) * 0.05
+      const spread = yAxisMax - yAxisMin
+      const pad = spread * 0.1 || Math.abs(yAxisMax) * 0.05 || 1
       return [yAxisMin, yAxisMax + pad] as [number, number]
     }
     if (chartType === "stacked") {
@@ -723,8 +1046,8 @@ export default function NetWorthTimelineCard({
         (v: number) => number,
       ]
     }
-    const range = yAxisMax - yAxisMin
-    const pad = range * 0.1 || yAxisMax * 0.05
+    const spread = yAxisMax - yAxisMin
+    const pad = spread > 0 ? spread * 0.14 : Math.abs(yAxisMax) * 0.04 || 1
     return [Math.max(0, yAxisMin - pad), yAxisMax + pad] as [number, number]
   }, [
     stackedFit,
@@ -760,9 +1083,14 @@ export default function NetWorthTimelineCard({
   }
 
   const formatAxisDate = useCallback(
-    (value: string) => {
-      const date = new Date(value)
-      if (Number.isNaN(date.getTime())) return value
+    (value: string | number) => {
+      const date =
+        typeof value === "number"
+          ? new Date(value)
+          : /^\d+$/.test(String(value).trim())
+            ? new Date(Number(String(value).trim()))
+            : new Date(String(value).trim())
+      if (Number.isNaN(date.getTime())) return String(value).trim()
       const sameYear = date.getFullYear() === new Date().getFullYear()
       return formatDate(date, locale, {
         month: "short",
@@ -774,11 +1102,15 @@ export default function NetWorthTimelineCard({
   )
 
   const hasData = allPoints.length > 0
-  const isHistoryBuilding =
-    !isForecast && allPoints.length > 0 && allPoints.length <= 2
+  const isHistoryBuilding = false
 
   const renderChart = (height: number | string, isExpanded: boolean) => {
     const gridTicks = niceGridTicks(yAxisMax, isExpanded ? 7 : 4, yAxisLower)
+    const isSparse = filteredPoints.length <= 3
+    const firstRowTotal =
+      typeof chartData[0]?.__total === "number"
+        ? (chartData[0].__total as number)
+        : 0
     return (
       <div className="relative" style={{ height }}>
         {rangeLoading && (
@@ -796,9 +1128,27 @@ export default function NetWorthTimelineCard({
             onMouseLeave={handleDragEnd}
             style={{ cursor: dragStart ? "col-resize" : "crosshair" }}
           >
-            {chartType === "stacked" && (
-              <defs>
-                {displayTypes.map((type, index) => {
+            <defs>
+              <linearGradient
+                id="nwt-total-grad"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="0%"
+                  stopColor="hsl(var(--primary))"
+                  stopOpacity={0.26}
+                />
+                <stop
+                  offset="100%"
+                  stopColor="hsl(var(--primary))"
+                  stopOpacity={0.01}
+                />
+              </linearGradient>
+              {chartType === "stacked" &&
+                displayTypes.map((type, index) => {
                   const c = colorOf(type, index)
                   return (
                     <linearGradient
@@ -814,8 +1164,7 @@ export default function NetWorthTimelineCard({
                     </linearGradient>
                   )
                 })}
-              </defs>
-            )}
+            </defs>
             {isExpanded && (
               <CartesianGrid
                 horizontal={false}
@@ -841,7 +1190,10 @@ export default function NetWorthTimelineCard({
               />
             ))}
             <XAxis
-              dataKey="date"
+              dataKey="ts"
+              type="number"
+              scale="time"
+              domain={networthXAxisDomain}
               height={28}
               tick={{ fontSize: 11 }}
               tickLine={false}
@@ -862,86 +1214,154 @@ export default function NetWorthTimelineCard({
             />
             <Tooltip
               cursor={!dragStart}
-              content={({ active, payload, label }) => {
+              content={({ active, payload }) => {
                 if (dragStart) return null
                 if (!active || !payload || payload.length === 0) return null
-                const row = payload[0].payload as Record<string, number>
+                const row = payload[0].payload as Record<
+                  string,
+                  number | string
+                >
+                const rowDate = String(row.date ?? "").trim()
+                const totalVal =
+                  typeof row.__total === "number" ? row.__total : 0
+                const deltaVal = totalVal - firstRowTotal
+                const rowTwrPct =
+                  investmentWindowSummary?.twrByDate.get(rowDate) ?? null
                 return (
                   <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
                     <p className="font-semibold mb-1">
-                      {formatDate(String(label), locale)}
+                      {formatDate(rowDate, locale)}
                     </p>
                     <p className="mb-1 flex items-center justify-between gap-4">
                       <span className="text-muted-foreground">
                         {t.netWorthTimeline.showTotal}
                       </span>
                       <Sensitive className="font-bold text-foreground">
-                        {formatCurrency(row.__total ?? 0, locale, currency)}
+                        {formatCurrency(totalVal, locale, currency)}
                       </Sensitive>
                     </p>
-                    {displayTypes.map(type => (
-                      <p
-                        key={type}
-                        className="flex items-center justify-between gap-4"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <span
-                            className="inline-block h-2 w-2 rounded-full"
-                            style={{ backgroundColor: colorOf(type, 0) }}
-                          />
-                          {typeLabel(type)}
+                    {!isForecast && filteredPoints.length > 1 && (
+                      <p className="flex items-center justify-between gap-4">
+                        <span className="text-muted-foreground">
+                          {t.netWorthTimeline.wealthChange}
                         </span>
-                        <Sensitive>
-                          {formatCurrency(row[type] ?? 0, locale, currency)}
-                        </Sensitive>
+                        <span className="font-medium tabular-nums text-foreground">
+                          <Sensitive>
+                            {deltaVal >= 0 ? "+" : ""}
+                            {formatCurrency(deltaVal, locale, currency)}
+                          </Sensitive>
+                        </span>
                       </p>
-                    ))}
+                    )}
+                    {!isForecast && rowTwrPct !== null && (
+                      <p className="flex items-center justify-between gap-4">
+                        <span className="text-muted-foreground">
+                          {t.netWorthTimeline.investmentReturn}
+                        </span>
+                        <span
+                          className={cn(
+                            "font-medium tabular-nums",
+                            rowTwrPct >= 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-red-600 dark:text-red-400",
+                          )}
+                        >
+                          {rowTwrPct >= 0 ? "+" : ""}
+                          {rowTwrPct.toFixed(2)}%
+                        </span>
+                      </p>
+                    )}
+                    {chartType !== "area" && (
+                      <div className="mt-1.5 border-t border-border pt-1.5 space-y-0.5">
+                        {displayTypes.map(type => (
+                          <p
+                            key={type}
+                            className="flex items-center justify-between gap-4"
+                          >
+                            <span className="flex items-center gap-1.5">
+                              <span
+                                className="inline-block h-2 w-2 rounded-full"
+                                style={{ backgroundColor: colorOf(type, 0) }}
+                              />
+                              {typeLabel(type)}
+                            </span>
+                            <Sensitive>
+                              {formatCurrency(
+                                typeof row[type] === "number"
+                                  ? (row[type] as number)
+                                  : 0,
+                                locale,
+                                currency,
+                              )}
+                            </Sensitive>
+                          </p>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )
               }}
             />
-            {chartType === "stacked"
-              ? displayTypes.map((type, index) => (
-                  <Area
-                    key={type}
-                    type="monotone"
-                    dataKey={`__p_${type}`}
-                    name={typeLabel(type)}
-                    stackId="networth"
-                    stroke="none"
-                    fill={`url(#nwt-grad-${index})`}
-                    fillOpacity={1}
-                    connectNulls
-                    isAnimationActive={false}
-                  />
-                ))
-              : displayTypes.map((type, index) => (
-                  <Line
-                    key={type}
-                    type="monotone"
-                    dataKey={type}
-                    name={typeLabel(type)}
-                    stroke={colorOf(type, index)}
-                    strokeWidth={1.5}
-                    dot={false}
-                    connectNulls
-                    isAnimationActive={false}
-                  />
-                ))}
-            <Line
-              type="monotone"
-              dataKey="__p_total"
-              name={t.netWorthTimeline.showTotal}
-              stroke="hsl(var(--primary))"
-              strokeWidth={2}
-              dot={false}
-              hide={!showTotal}
-              isAnimationActive={false}
-            />
+            {chartType === "area" ? (
+              <Area
+                type="monotone"
+                dataKey="__p_total"
+                name={t.netWorthTimeline.showTotal}
+                stroke="hsl(var(--primary))"
+                strokeWidth={2.25}
+                fill="url(#nwt-total-grad)"
+                fillOpacity={1}
+                baseValue="dataMin"
+                dot={isSparse ? { r: 3.5 } : false}
+                connectNulls
+                isAnimationActive={false}
+              />
+            ) : chartType === "stacked" ? (
+              displayTypes.map((type, index) => (
+                <Area
+                  key={type}
+                  type="monotone"
+                  dataKey={`__p_${type}`}
+                  name={typeLabel(type)}
+                  stackId="networth"
+                  stroke="none"
+                  fill={`url(#nwt-grad-${index})`}
+                  fillOpacity={1}
+                  connectNulls
+                  isAnimationActive={false}
+                />
+              ))
+            ) : (
+              displayTypes.map((type, index) => (
+                <Line
+                  key={type}
+                  type="monotone"
+                  dataKey={type}
+                  name={typeLabel(type)}
+                  stroke={colorOf(type, index)}
+                  strokeWidth={1.5}
+                  dot={false}
+                  connectNulls
+                  isAnimationActive={false}
+                />
+              ))
+            )}
+            {chartType !== "area" && (
+              <Line
+                type="monotone"
+                dataKey="__p_total"
+                name={t.netWorthTimeline.showTotal}
+                stroke="hsl(var(--primary))"
+                strokeWidth={2}
+                dot={false}
+                hide={!showTotal}
+                isAnimationActive={false}
+              />
+            )}
             {dragStart && dragEnd && dragStart !== dragEnd && (
               <ReferenceArea
-                x1={dragStart}
-                x2={dragEnd}
+                x1={dayTime(dragStart)}
+                x2={dayTime(dragEnd)}
                 fill="hsl(var(--primary))"
                 fillOpacity={0.12}
                 stroke="hsl(var(--primary))"
@@ -1100,14 +1520,14 @@ export default function NetWorthTimelineCard({
       )
     }
     return (
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <LineChartIcon className="h-5 w-5 shrink-0 text-primary" />
         <div
-          className="inline-flex min-w-0 items-center gap-3"
+          className="inline-flex min-w-0 items-center rounded-lg bg-muted p-0.5"
           role="tablist"
           aria-label={t.netWorthTimeline.view}
           data-testid="networth-view-toggle"
         >
-          <LineChartIcon className="h-5 w-5 shrink-0 text-primary" />
           {TIMELINE_VIEWS.map(kind => {
             const active = (isReturnsView ? "returns" : "networth") === kind
             return (
@@ -1119,10 +1539,9 @@ export default function NetWorthTimelineCard({
                 onClick={() => setView(kind)}
                 data-testid={`networth-view-${kind}`}
                 className={cn(
-                  "font-medium transition-colors",
-                  isExpanded ? "text-lg" : "text-base",
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors sm:text-sm",
                   active
-                    ? "text-foreground font-extrabold"
+                    ? "bg-background text-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -1343,7 +1762,7 @@ export default function NetWorthTimelineCard({
         <PopoverContent className="w-60 z-[18050] p-1" align="end">
           <div className="px-1 pt-1 space-y-1">
             <div className="inline-flex h-7 w-full overflow-hidden rounded-md border border-input">
-              {(["stacked", "lines"] as const).map((kind, index) => (
+              {(["area", "stacked", "lines"] as const).map((kind, index) => (
                 <button
                   key={kind}
                   type="button"
@@ -1361,14 +1780,16 @@ export default function NetWorthTimelineCard({
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setShowTotal(prev => !prev)}
-              className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground"
-            >
-              <span>{t.netWorthTimeline.showTotal}</span>
-              {showTotal && <Check className="h-3.5 w-3.5 text-primary" />}
-            </button>
+            {chartType !== "area" && (
+              <button
+                type="button"
+                onClick={() => setShowTotal(prev => !prev)}
+                className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground"
+              >
+                <span>{t.netWorthTimeline.showTotal}</span>
+                {showTotal && <Check className="h-3.5 w-3.5 text-primary" />}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setFitYAxis(prev => !prev)}
@@ -1458,19 +1879,123 @@ export default function NetWorthTimelineCard({
     return renderChart(chartHeight, isExpanded)
   }
 
+  const renderNetworthSummary = () => {
+    if (isReturnsView || !periodMetrics) return null
+    const positiveWealth = periodMetrics.delta >= 0
+    const twrPct = investmentWindowSummary?.twrPct ?? null
+    const marketGain = investmentWindowSummary?.marketGain ?? null
+    const positiveReturn = (twrPct ?? marketGain ?? 0) >= 0
+    const ReturnIcon = positiveReturn ? ChevronUp : ChevronDown
+    return (
+      <div
+        className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
+        data-testid="networth-aggregated-summary"
+      >
+        <Sensitive className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
+          {formatCurrency(periodMetrics.currentTotal, locale, currency)}
+        </Sensitive>
+        {filteredPoints.length > 1 && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium tabular-nums text-foreground"
+            data-testid="networth-period-delta"
+          >
+            <span className="text-muted-foreground">
+              {t.netWorthTimeline.wealthChange}:
+            </span>
+            <Sensitive className="font-semibold">
+              {positiveWealth ? "+" : ""}
+              {formatCurrency(periodMetrics.delta, locale, currency)}
+            </Sensitive>
+          </span>
+        )}
+        {(twrPct !== null || marketGain !== null) && (
+          <button
+            type="button"
+            onClick={() => canShowReturns && setView("returns")}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity",
+              canShowReturns && "cursor-pointer hover:opacity-85",
+              positiveReturn
+                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "bg-red-500/10 text-red-600 dark:text-red-400",
+            )}
+            data-testid="networth-investment-twr"
+          >
+            <ReturnIcon className="h-3.5 w-3.5 shrink-0" />
+            <span>{t.netWorthTimeline.investmentReturn}:</span>
+            {marketGain !== null && (
+              <Sensitive>
+                {marketGain >= 0 ? "+" : ""}
+                {formatCurrency(marketGain, locale, currency)}
+              </Sensitive>
+            )}
+            {twrPct !== null && (
+              <span>
+                ({twrPct >= 0 ? "+" : ""}
+                {twrPct.toFixed(2)}%)
+              </span>
+            )}
+          </button>
+        )}
+        {periodMetrics.delayedSince && t.netWorthTimeline.sinceDate && (
+          <span
+            className="text-xs text-muted-foreground"
+            data-testid="networth-since-date"
+          >
+            {t.netWorthTimeline.sinceDate.replace(
+              "{date}",
+              formatDate(periodMetrics.delayedSince, locale),
+            )}
+          </span>
+        )}
+      </div>
+    )
+  }
+
   const renderControls = () => (
     <div className="flex flex-wrap items-center gap-2 justify-end">
       {!isForecast && renderRangeButtons()}
-      {isReturnsView
-        ? canCompare && (
+      {isReturnsView ? (
+        canCompare && (
+          <>
             <BenchmarkSelector
               value={benchmarkId}
               onChange={setBenchmarkPreference}
               variant="outline"
               contentClassName="z-[18050]"
             />
-          )
-        : renderTypeFilter()}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs"
+              onClick={() => setComparatorOpen(true)}
+              title={t.comparator.openTooltip}
+            >
+              <span>{t.comparator.openButton}</span>
+            </Button>
+          </>
+        )
+      ) : (
+        <>
+          {canShowReturns && canCompare && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs"
+              onClick={() => setComparatorOpen(true)}
+              title={t.comparator.openTooltip}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 sm:mr-0.5" />
+              <span className="hidden sm:inline">
+                {t.comparator.openButton}
+              </span>
+            </Button>
+          )}
+          {renderTypeFilter()}
+        </>
+      )}
       {!isForecast && renderDateRange()}
     </div>
   )
@@ -1500,6 +2025,7 @@ export default function NetWorthTimelineCard({
               </div>
             </div>
             <div className="lg:hidden">{renderControls()}</div>
+            {renderNetworthSummary()}
             {renderReturnsSummary()}
           </CardHeader>
           <CardContent className="p-0 overflow-visible">
@@ -1525,6 +2051,9 @@ export default function NetWorthTimelineCard({
               </Button>
             </div>
             <div className="mb-4">{renderControls()}</div>
+            {!isReturnsView && periodMetrics && (
+              <div className="mb-4">{renderNetworthSummary()}</div>
+            )}
             {isReturnsView && portfolioReturns && (
               <div className="mb-4">{renderReturnsSummary()}</div>
             )}
@@ -1549,6 +2078,16 @@ export default function NetWorthTimelineCard({
           </div>,
           document.body,
         )}
+      {comparatorOpen && (
+        <AdvancedComparatorDialog
+          open={comparatorOpen}
+          onOpenChange={setComparatorOpen}
+          currency={returnsCurrency}
+          portfolioLabel={t.benchmarks.yourInvestments}
+          initialTimeline={returnsTimeline ?? backfillTimeline}
+          initialBenchmarkId={benchmarkId}
+        />
+      )}
     </>
   )
 }

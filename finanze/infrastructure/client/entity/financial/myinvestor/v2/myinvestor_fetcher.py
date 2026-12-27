@@ -341,23 +341,39 @@ class MyInvestorFetcherV2(FinancialEntityFetcher):
         investment_txs = []
         account_txs = []
 
-        min_creation_date = date.today()
+        account_creation_dates = [
+            datetime.fromisoformat(acc["creationDate"]).date()
+            for acc in target_accounts
+            if acc.get("accountId")
+            and acc.get("accountId") != "null"
+            and acc.get("creationDate")
+        ]
+        min_creation_date = (
+            min(account_creation_dates) if account_creation_dates else date.today()
+        )
         for account in target_accounts:
             account_id = account["accountId"]
             if not account_id or account_id == "null":
                 continue
             creation_date = datetime.fromisoformat(account["creationDate"]).date()
-            if creation_date < min_creation_date:
-                min_creation_date = creation_date
             security_account = await self._get_related_security_account(account_id)
             related_security_account_id = (
                 security_account["accountId"] if security_account else None
             )
             if related_security_account_id:
+                inv_min_date = min(creation_date, min_creation_date)
+                if security_account and security_account.get("creationDate"):
+                    try:
+                        sec_date = _parse_datetime(
+                            security_account["creationDate"]
+                        ).date()
+                        inv_min_date = min(inv_min_date, sec_date)
+                    except (TypeError, ValueError):
+                        pass
                 investment_txs += await self._get_investment_txs(
                     registered_txs,
                     related_security_account_id,
-                    creation_date,
+                    inv_min_date,
                     options,
                 )
 
@@ -1797,7 +1813,7 @@ class MyInvestorFetcherV2(FinancialEntityFetcher):
                     market=order["market"],
                     fees=round(fees, 2),
                     retentions=Dezimal(0),
-                    date=execution_date,
+                    date=execution_date or order_date,
                     product_type=ProductType.FUND,
                     fund_type=FundType.MUTUAL_FUND,
                     source=DataSource.REAL,

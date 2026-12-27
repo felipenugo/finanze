@@ -400,6 +400,9 @@ class LazyComponents:
         from application.use_cases.get_instruments import GetInstrumentsImpl
         from application.use_cases.get_instrument_info import GetInstrumentInfoImpl
         from application.use_cases.get_instrument_price import GetInstrumentPriceImpl
+        from application.use_cases.get_instrument_history import (
+            GetInstrumentHistoryImpl,
+        )
         from application.use_cases.get_commodity_price import GetCommodityPriceImpl
         from infrastructure.client.rates.metal.metal_history_dataset_client import (
             MetalHistoryDatasetClient,
@@ -989,13 +992,24 @@ class LazyComponents:
         self.get_inst_info = GetInstrumentInfoImpl(d.inst_provider)
         # the background worker's gains timeline fills the same price cache, so
         # prices come from the same history providers, justETF included
+        inst_history_provider = InstrumentProviderAdapter(
+            enabled_clients=["yf", "finect", "jeh"]
+        )
+        inst_price_history = InstrumentPriceHistorySQLRepository(client=db_client)
         self.get_instrument_price = GetInstrumentPriceImpl(
-            InstrumentProviderAdapter(enabled_clients=["yf", "finect", "jeh"]),
-            InstrumentPriceHistorySQLRepository(client=db_client),
+            inst_history_provider,
+            inst_price_history,
             d.inst_provider,
             historic_fx,
             GainsTimelineSQLRepository(client=db_client),
             CryptoPriceHistoryAdapter(),
+        )
+        self.get_instrument_history = GetInstrumentHistoryImpl(
+            inst_history_provider,
+            inst_price_history,
+            d.inst_provider,
+            historic_fx,
+            d.ex_storage,
         )
         self.get_commodity_price = GetCommodityPriceImpl(
             metal_history,

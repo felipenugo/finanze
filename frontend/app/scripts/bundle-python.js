@@ -411,6 +411,9 @@ const LAZY_PATTERNS = [
   "finanze/domain/use_cases/get_instrument_price.py",
   "finanze/application/use_cases/get_instrument_price.py",
   "finanze/infrastructure/controller/routes/instrument_price.py",
+  "finanze/domain/use_cases/get_instrument_history.py",
+  "finanze/application/use_cases/get_instrument_history.py",
+  "finanze/infrastructure/controller/routes/instrument_history.py",
   // The dividends hand-kept stocks and funds paid that nobody recorded
   "finanze/domain/use_cases/find_manual_dividends.py",
   "finanze/domain/use_cases/record_manual_dividends.py",

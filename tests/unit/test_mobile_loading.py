@@ -183,6 +183,13 @@ async def test_feature_services_are_created_only_in_lazy(
         components.constructors["GainsTimelineSQLRepository"].return_value,
         components.constructors["CryptoPriceHistoryAdapter"].return_value,
     )
+    components.constructors["GetInstrumentHistoryImpl"].assert_called_once_with(
+        components.constructors["InstrumentProviderAdapter"].return_value,
+        components.constructors["InstrumentPriceHistorySQLRepository"].return_value,
+        deferred.inst_provider,
+        components.constructors["HistoricExchangeRateClient"].return_value,
+        deferred.ex_storage,
+    )
     # the dividends of ETFs come from extraETF first there too
     components.constructors["InstrumentProviderAdapter"].assert_any_call(
         enabled_clients=["yf", "ee", "tv"]
@@ -289,6 +296,10 @@ def test_feature_routes_bind_lazy_services(
     assert (
         bindings[("GET", "/api/v1/benchmarks/<benchmark_id>/history")]
         is lazy.get_benchmark_history
+    )
+    assert (
+        bindings[("GET", "/api/v1/assets/instruments/history")]
+        is lazy.get_instrument_history
     )
 
 

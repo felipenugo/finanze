@@ -1465,7 +1465,7 @@
             },
             {
               "type": "text",
-              "value": "\u00a0·\u00a0"
+              "value": " · "
             },
             {
               "type": "link",
@@ -5065,5 +5065,45 @@
     "syncedBadge": "Synchronisiert",
     "manualBadge": "Manuell",
     "previewLabel": "Neuer Kontostand"
+  },
+  "comparator": {
+    "openButton": "Vergleich",
+    "openTooltip": "Erweiterten Finanzvergleich öffnen",
+    "title": "Erweiterter Finanzvergleich",
+    "subtitle": "Investmentfonds, ETFs, Aktien und Benchmarks mit Rendite- und Risikokennzahlen vergleichen",
+    "presets": "Vorlagen",
+    "savePreset": "Aktuellen Vergleich speichern",
+    "presetPlaceholder": "z. B. Weltfonds vs. S&P 500",
+    "searchPlaceholder": "Fonds, ETF oder Aktie nach ISIN, Ticker oder Name suchen...",
+    "searching": "Instrumente werden gesucht...",
+    "noResults": "Keine passenden Fonds, ETFs oder Aktien gefunden",
+    "quickBenchmarks": "Benchmarks",
+    "toggleSeries": "Serie ein- oder ausblenden",
+    "seriesUnavailable": "Keine historischen Daten für dieses Instrument verfügbar",
+    "emptyComparison": "Wähle mindestens eine Benchmark, einen Fonds oder ETF mit überlappender Historie",
+    "fromDate": "Von Datum",
+    "toDate": "Bis Datum",
+    "types": {
+      "ALL": "Fonds & ETFs",
+      "MUTUAL_FUND": "Fonds",
+      "ETF": "ETF",
+      "STOCK": "Aktie"
+    },
+    "modes": {
+      "RETURN": "Rendite (%)",
+      "DRAWDOWN": "Drawdown (%)",
+      "WHAT_IF": "Gleiches Geld"
+    },
+    "columns": {
+      "series": "Serie",
+      "totalReturn": "Gesamt",
+      "cagr": "Jährl. (CAGR)",
+      "spread": "Diff.",
+      "volatility": "Volatilität",
+      "maxDrawdown": "Max. DD",
+      "sharpe": "Sharpe",
+      "betaCorr": "Beta / Korr.",
+      "whatIf": "Gleiches Geld"
+    }
   }
 }

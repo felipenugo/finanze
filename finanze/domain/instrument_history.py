@@ -111,3 +111,31 @@ class InstrumentHistoryQuery:
     isin: Optional[str] = None
     ticker: Optional[str] = None
     name: Optional[str] = None
+
+
+@plain_dataclass
+class InstrumentSeriesPoint:
+    date: date
+    value: Dezimal
+
+
+@dataclass
+class InstrumentSeriesQuery:
+    instrument_type: str
+    currency: str
+    isin: Optional[str] = None
+    ticker: Optional[str] = None
+    name: Optional[str] = None
+    from_date: Optional[date] = None
+    to_date: Optional[date] = None
+
+
+@dataclass
+class InstrumentSeriesResult:
+    instrument_type: str
+    currency: str
+    points: list[InstrumentSeriesPoint]
+    name: Optional[str] = None
+    isin: Optional[str] = None
+    ticker: Optional[str] = None
+    source: Optional[str] = None

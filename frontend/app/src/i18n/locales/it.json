@@ -1464,7 +1464,7 @@
             },
             {
               "type": "text",
-              "value": "\u00a0·\u00a0"
+              "value": " · "
             },
             {
               "type": "link",
@@ -5058,5 +5058,45 @@
     "syncedBadge": "Sincronizzato",
     "manualBadge": "Manuale",
     "previewLabel": "Nuovo saldo"
+  },
+  "comparator": {
+    "openButton": "Comparatore",
+    "openTooltip": "Apri comparatore finanziario avanzato",
+    "title": "Comparatore Finanziario Avanzato",
+    "subtitle": "Sovrapponi fondi comuni, ETF, azioni e benchmark con metriche di rendimento e rischio",
+    "presets": "Preset",
+    "savePreset": "Salva confronto attuale",
+    "presetPlaceholder": "Es. Fondi globali vs S&P 500",
+    "searchPlaceholder": "Cerca fondo, ETF o azione per ISIN, ticker o nome...",
+    "searching": "Ricerca strumenti...",
+    "noResults": "Nessun fondo, ETF o azione trovato",
+    "quickBenchmarks": "Benchmark",
+    "toggleSeries": "Mostra o nascondi serie",
+    "seriesUnavailable": "Dati storici non disponibili per questo strumento",
+    "emptyComparison": "Seleziona almeno un benchmark, fondo o ETF con storico sovrapposto",
+    "fromDate": "Data inizio",
+    "toDate": "Data fine",
+    "types": {
+      "ALL": "Fondi ed ETF",
+      "MUTUAL_FUND": "Fondo",
+      "ETF": "ETF",
+      "STOCK": "Azione"
+    },
+    "modes": {
+      "RETURN": "Rendimento (%)",
+      "DRAWDOWN": "Drawdown (%)",
+      "WHAT_IF": "Stessi soldi"
+    },
+    "columns": {
+      "series": "Serie",
+      "totalReturn": "Totale",
+      "cagr": "Annuo (CAGR)",
+      "spread": "Diff.",
+      "volatility": "Volatilità",
+      "maxDrawdown": "Max DD",
+      "sharpe": "Sharpe",
+      "betaCorr": "Beta / Corr.",
+      "whatIf": "Stessi soldi"
+    }
   }
 }

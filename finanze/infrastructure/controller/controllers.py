@@ -60,6 +60,7 @@ from domain.use_cases.update_mcp_config import UpdateMcpConfig
 from domain.use_cases.regenerate_mcp_token import RegenerateMcpToken
 from domain.use_cases.get_instrument_info import GetInstrumentInfo
 from domain.use_cases.get_instrument_price import GetInstrumentPrice
+from domain.use_cases.get_instrument_history import GetInstrumentHistory
 from domain.use_cases.get_commodity_price import GetCommodityPrice
 from domain.use_cases.get_instruments import GetInstruments
 from domain.use_cases.get_money_events import GetMoneyEvents
@@ -332,6 +333,7 @@ from infrastructure.controller.routes.import_file import import_file_route
 from infrastructure.controller.routes.import_sheets import import_sheets
 from infrastructure.controller.routes.instrument_details import instrument_details
 from infrastructure.controller.routes.instrument_price import instrument_price
+from infrastructure.controller.routes.instrument_history import instrument_history
 from infrastructure.controller.routes.commodity_price import commodity_price
 from infrastructure.controller.routes.instruments import instruments
 from infrastructure.controller.routes.list_real_estate import list_real_estate
@@ -515,6 +517,7 @@ async def register_routes(
     apply_manual_split_uc: ApplyManualSplit,
     discard_manual_split_uc: DiscardManualSplit,
     get_instrument_price_uc: GetInstrumentPrice,
+    get_instrument_history_uc: GetInstrumentHistory,
     get_benchmark_history_uc: GetBenchmarkHistory,
     get_commodity_price_uc: GetCommodityPrice,
 ):
@@ -997,6 +1000,10 @@ async def register_routes(
     @app.route("/api/v1/assets/instruments/price", methods=["GET"])
     async def instrument_price_route():
         return await instrument_price(get_instrument_price_uc)
+
+    @app.route("/api/v1/assets/instruments/history", methods=["GET"])
+    async def instrument_history_route():
+        return await instrument_history(get_instrument_history_uc)
 
     @app.route("/api/v1/assets/commodities/price", methods=["GET"])
     async def commodity_price_route():

@@ -42,6 +42,7 @@ import {
   InstrumentDataRequest,
   InstrumentInfo,
   InstrumentsResponse,
+  InstrumentType,
   CryptoWalletConnectionResult,
   DerivedAddressesResult,
   DeriveCryptoAddressesRequest,
@@ -129,6 +130,7 @@ import type {
   BenchmarkHistory,
   BenchmarkId,
 } from "../types/benchmark"
+import type { InstrumentHistoryResponse } from "../types/comparator"
 import {
   TransactionQueryRequest,
   TransactionsResult,
@@ -1480,6 +1482,29 @@ export async function getBenchmarkHistory(
 
   return (await getApiClient()).get(
     `/benchmarks/${encodeURIComponent(id)}/history?${params.toString()}`,
+  )
+}
+
+export async function getInstrumentHistory(request: {
+  type: InstrumentType
+  currency: string
+  isin?: string | null
+  ticker?: string | null
+  name?: string | null
+  fromDate?: string
+  toDate?: string
+}): Promise<InstrumentHistoryResponse> {
+  const params = new URLSearchParams()
+  params.append("type", request.type)
+  params.append("currency", request.currency)
+  if (request.isin) params.append("isin", request.isin)
+  if (request.ticker) params.append("ticker", request.ticker)
+  if (request.name) params.append("name", request.name)
+  if (request.fromDate) params.append("from_date", request.fromDate)
+  if (request.toDate) params.append("to_date", request.toDate)
+
+  return (await getApiClient()).get(
+    `/assets/instruments/history?${params.toString()}`,
   )
 }
 

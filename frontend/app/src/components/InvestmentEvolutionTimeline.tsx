@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   LineChart as LineChartIcon,
+  SlidersHorizontal,
 } from "lucide-react"
 import {
   CartesianGrid,
@@ -18,6 +19,7 @@ import {
   YAxis,
 } from "recharts"
 
+import { AdvancedComparatorDialog } from "@/components/benchmark/AdvancedComparatorDialog"
 import { BenchmarkSelector } from "@/components/benchmark/BenchmarkSelector"
 import { BenchmarkSummary } from "@/components/benchmark/BenchmarkSummary"
 import { ReturnsTooltip } from "@/components/benchmark/ReturnsTooltip"
@@ -104,6 +106,8 @@ interface InvestmentEvolutionTimelineProps {
   allTime?: boolean
   /** Changes whenever what is charted was saved again, to load it anew. */
   revision?: string
+  /** Custom label for the portfolio series in the advanced comparator. */
+  portfolioLabel?: string
 }
 
 function formatDateValue(date: Date): string {
@@ -388,6 +392,7 @@ function EvolutionChart({
   revision,
   onWarningsChange,
   onIndexAvailabilityChange,
+  onTimelineChange,
 }: {
   queryKey: string
   currency: string
@@ -398,6 +403,7 @@ function EvolutionChart({
   revision?: string
   onWarningsChange: (warnings: GainsWarning[]) => void
   onIndexAvailabilityChange: (hasIndex: boolean) => void
+  onTimelineChange?: (timeline: GainsTimeline | null) => void
 }) {
   const { t, locale } = useI18n()
   const { mode } = useDataDisplayMode()
@@ -412,6 +418,8 @@ function EvolutionChart({
   warningsCallback.current = onWarningsChange
   const indexCallback = useRef(onIndexAvailabilityChange)
   indexCallback.current = onIndexAvailabilityChange
+  const timelineCallback = useRef(onTimelineChange)
+  timelineCallback.current = onTimelineChange
   const rangeBounds = useMemo(() => {
     const rangedQuery = JSON.parse(queryKey) as GainsTimelineQuery
     return { from: rangedQuery.from_date, to: rangedQuery.to_date }
@@ -437,6 +445,7 @@ function EvolutionChart({
       .then(nextTimeline => {
         if (cancelled || sequence !== requestSequence.current) return
         setTimeline(nextTimeline)
+        timelineCallback.current?.(nextTimeline)
         warningsCallback.current(nextTimeline.warnings ?? [])
         indexCallback.current(hasIndexValues(nextTimeline.points ?? null))
       })
@@ -820,6 +829,7 @@ export function InvestmentEvolutionTimeline({
   onExpandedChange,
   allTime = false,
   revision,
+  portfolioLabel,
 }: InvestmentEvolutionTimelineProps) {
   const { t } = useI18n()
   const isDesktop = useIsDesktop()
@@ -835,6 +845,10 @@ export function InvestmentEvolutionTimeline({
   // last known availability, so the selector does not blink while reloading;
   // null until the first timeline says whether it has index values
   const [hasIndex, setHasIndex] = useState<boolean | null>(null)
+  const [loadedTimeline, setLoadedTimeline] = useState<GainsTimeline | null>(
+    null,
+  )
+  const [comparatorOpen, setComparatorOpen] = useState(false)
   const baseCurrency = query.base_currency || currency
   const benchmarkEnabled =
     supportsBenchmark && isBenchmarkCurrency(baseCurrency)
@@ -961,10 +975,28 @@ export function InvestmentEvolutionTimeline({
                 onClear={clearCustomRange}
               />
               {benchmarkEnabled && hasIndex === true && (
-                <BenchmarkSelector
-                  value={benchmarkId}
-                  onChange={setBenchmarkPreference}
-                />
+                <>
+                  <BenchmarkSelector
+                    value={benchmarkId}
+                    onChange={setBenchmarkPreference}
+                  />
+                  {t.comparator && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 px-2 text-[11px]"
+                      onClick={() => setComparatorOpen(true)}
+                      title={t.comparator.openTooltip}
+                      data-testid="open-advanced-comparator"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                      <span className="hidden sm:inline">
+                        {t.comparator.openButton}
+                      </span>
+                    </Button>
+                  )}
+                </>
               )}
             </div>
             <EvolutionChart
@@ -977,7 +1009,22 @@ export function InvestmentEvolutionTimeline({
               revision={revision}
               onWarningsChange={setWarnings}
               onIndexAvailabilityChange={setHasIndex}
+              onTimelineChange={setLoadedTimeline}
             />
+            {comparatorOpen && (
+              <AdvancedComparatorDialog
+                open={comparatorOpen}
+                onOpenChange={setComparatorOpen}
+                currency={baseCurrency}
+                portfolioLabel={portfolioLabel}
+                initialTimeline={loadedTimeline}
+                portfolioQuery={query}
+                initialBenchmarkId={benchmarkId}
+                initialRange={
+                  range === "4Y" ? "3Y" : range === "ALL" ? "ALL" : range
+                }
+              />
+            )}
           </motion.div>
         )}
       </AnimatePresence>

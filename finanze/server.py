@@ -92,6 +92,7 @@ from application.use_cases.authorize_mcp_access import AuthorizeMcpAccessImpl
 from application.use_cases.authorize_api_access import AuthorizeApiAccessImpl
 from application.use_cases.get_instrument_info import GetInstrumentInfoImpl
 from application.use_cases.get_instrument_price import GetInstrumentPriceImpl
+from application.use_cases.get_instrument_history import GetInstrumentHistoryImpl
 from application.use_cases.get_commodity_price import GetCommodityPriceImpl
 from application.use_cases.get_instruments import GetInstrumentsImpl
 from application.use_cases.get_market_forecast_closed_positions import (
@@ -1147,6 +1148,13 @@ class FinanzeServer:
             gains_timeline_port=gains_timeline_repository,
             crypto_price_history=CryptoPriceHistoryAdapter(),
         )
+        get_instrument_history = GetInstrumentHistoryImpl(
+            instrument_history_provider=instrument_provider,
+            instrument_price_history=instrument_price_history_repository,
+            instrument_info_provider=instrument_provider,
+            historic_exchange_rate_provider=historic_exchange_rate_client,
+            exchange_rate_storage=exchange_rate_storage,
+        )
         get_commodity_price = GetCommodityPriceImpl(
             metal_history_client, historic_exchange_rate_client
         )
@@ -1737,6 +1745,7 @@ class FinanzeServer:
             apply_manual_split_uc=apply_manual_split,
             discard_manual_split_uc=discard_manual_split,
             get_instrument_price_uc=get_instrument_price,
+            get_instrument_history_uc=get_instrument_history,
             get_benchmark_history_uc=get_benchmark_history,
             get_commodity_price_uc=get_commodity_price,
         )
